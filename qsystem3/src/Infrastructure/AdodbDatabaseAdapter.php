@@ -59,7 +59,11 @@ final class AdodbDatabaseAdapter implements DatabaseAdapterInterface
         try {
             $result = $this->connection->Execute($sql, $parameters);
             if ($result === false) {
-                throw new \RuntimeException('Database statement failed.');
+                $detail = trim((string)($GLOBALS['last_mysql_error'] ?? ''));
+                if ($detail === '' && method_exists($this->connection, 'ErrorMsg')) {
+                    $detail = trim((string)$this->connection->ErrorMsg());
+                }
+                throw new \RuntimeException('Database statement failed' . ($detail === '' ? '.' : ': ' . $detail));
             }
             return (int)$this->connection->Affected_Rows();
         } catch (\Throwable $exception) {

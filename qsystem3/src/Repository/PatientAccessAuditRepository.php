@@ -18,6 +18,7 @@ final class PatientAccessAuditRepository
         ?int $patientPid,
         int $actorUserId,
         string $actorUsername,
+        int $locationId,
         string $action,
         string $routeContext,
         array $metadata = [],
@@ -25,7 +26,7 @@ final class PatientAccessAuditRepository
         if ($patientPid !== null && $patientPid < 1) {
             throw new \InvalidArgumentException('Invalid patient identifier.');
         }
-        if ($actorUserId < 1 || trim($actorUsername) === '' || !in_array($action, self::ACTIONS, true)) {
+        if ($actorUserId < 1 || $locationId < 1 || trim($actorUsername) === '' || !in_array($action, self::ACTIONS, true)) {
             throw new \InvalidArgumentException('Invalid audit identity or action.');
         }
         if (!in_array($routeContext, ['secretary_patient_search', 'secretary_patient_summary'], true)) {
@@ -36,9 +37,9 @@ final class PatientAccessAuditRepository
         $encoded = $safeMetadata === [] ? null : json_encode($safeMetadata, JSON_THROW_ON_ERROR);
         $this->database->execute(
             'INSERT INTO qsystem3_patient_access_audit
-             (patient_pid, actor_user_id, actor_username, action, route_context, metadata, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, NOW(6))',
-            [$patientPid, $actorUserId, $actorUsername, $action, $routeContext, $encoded]
+             (patient_pid, actor_user_id, actor_username, location_id, action, route_context, metadata, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, NOW(6))',
+            [$patientPid, $actorUserId, $actorUsername, $locationId, $action, $routeContext, $encoded]
         );
         return $this->database->lastInsertId();
     }

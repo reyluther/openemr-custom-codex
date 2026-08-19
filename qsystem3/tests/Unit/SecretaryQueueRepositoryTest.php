@@ -15,10 +15,10 @@ final class SecretaryQueueRepositoryTest extends TestCase
     {
         $db = new FakeDatabaseAdapter();
         $db->allResults[] = [];
-        (new SecretaryQueueRepository($db))->queueRows([
+        (new SecretaryQueueRepository($db))->queueRows(2, [
             'provider' => '5', 'location' => '2', 'state' => 'waiting', 'priority' => 'senior', 'page' => '3',
         ]);
-        self::assertSame([5, 2, 'waiting', 'senior'], $db->queries[0]['parameters']);
+        self::assertSame([2, 5, 'waiting', 'senior'], $db->queries[0]['parameters']);
         self::assertStringContainsString('LIMIT 50 OFFSET 100', $db->queries[0]['sql']);
         self::assertStringNotContainsString('DELETE', strtoupper($db->queries[0]['sql']));
     }
@@ -29,8 +29,8 @@ final class SecretaryQueueRepositoryTest extends TestCase
         $db->oneResults = [null, ['total' => 0]];
         $db->allResults[] = [];
         $repository = new SecretaryQueueRepository($db);
-        self::assertSame(0, $repository->counts()['waiting']);
-        self::assertSame([], $repository->queueRows([]));
+        self::assertSame(0, $repository->counts(2)['waiting']);
+        self::assertSame([], $repository->queueRows(2, []));
     }
 
     public function testSeniorAndLabReturnIndicatorsRender(): void

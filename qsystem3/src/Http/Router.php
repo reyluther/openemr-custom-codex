@@ -7,6 +7,8 @@ namespace QSystem3\Http;
 use QSystem3\Authorization\AuthorizationInterface;
 use QSystem3\Controller\StaffHomeController;
 use QSystem3\Controller\SecretaryController;
+use QSystem3\Controller\AdminController;
+use QSystem3\Controller\LocationSelectionController;
 
 final class Router
 {
@@ -14,6 +16,8 @@ final class Router
         private readonly AuthorizationInterface $authorization,
         private readonly ?SecretaryController $secretary = null,
         private readonly ?StaffHomeController $staffHome = null,
+        private readonly ?AdminController $admin = null,
+        private readonly ?LocationSelectionController $locationSelection = null,
     ) {
     }
 
@@ -38,6 +42,20 @@ final class Router
                 return Response::text('qsystem3 secretary service is unavailable.', 503);
             }
             return $this->secretary->{$secretaryRoutes[$request->path]}($request);
+        }
+
+        if ($request->path === '/qsystem3/location/select') {
+            return $this->locationSelection?->select($request) ?? Response::text('qsystem3 location service is unavailable.', 503);
+        }
+        $adminRoutes = [
+            '/qsystem3/admin/locations' => 'index',
+            '/qsystem3/admin/locations/create' => 'createLocation',
+            '/qsystem3/admin/locations/update' => 'updateLocation',
+            '/qsystem3/admin/assignments/create' => 'assign',
+            '/qsystem3/admin/assignments/deactivate' => 'deactivate',
+        ];
+        if (isset($adminRoutes[$request->path])) {
+            return $this->admin?->{$adminRoutes[$request->path]}($request) ?? Response::text('qsystem3 administration is unavailable.', 503);
         }
 
         return Response::text('qsystem3 route not found.', 404);

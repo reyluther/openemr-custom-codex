@@ -14,14 +14,14 @@ final class PatientSummaryServiceTest extends TestCase
     public function testInvalidPidIsRejected(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        (new PatientSummaryService(new FakeDatabaseAdapter()))->find(0);
+        (new PatientSummaryService(new FakeDatabaseAdapter()))->find(0, 1);
     }
 
     public function testMissingPatientReturnsNullWithoutQueueQuery(): void
     {
         $db = new FakeDatabaseAdapter();
         $db->oneResults[] = null;
-        self::assertNull((new PatientSummaryService($db))->find(9));
+        self::assertNull((new PatientSummaryService($db))->find(9, 1));
         self::assertCount(1, $db->queries);
     }
 
@@ -36,7 +36,8 @@ final class PatientSummaryServiceTest extends TestCase
         ];
         $db->oneResults[] = null;
         $db->allResults[] = [];
-        $summary = (new PatientSummaryService($db))->find(7);
+        $summary = (new PatientSummaryService($db))->find(7, 2);
+        self::assertSame([7, 2], $db->queries[1]['parameters']);
 
         self::assertSame(['encounters', 'laboratory_results', 'radiology_results', 'medications', 'documents'], $summary['omitted_clinical_categories']);
         $html = (new SecretaryView())->patientSummary($summary);

@@ -16,10 +16,15 @@ final class FakeDatabaseAdapter implements DatabaseAdapterInterface
     public array $allResults = [];
     public bool $failExecute = false;
     public int $insertId = 1;
+    /** @var list<int> */
+    public array $executeResults = [];
+    public int $begins = 0;
+    public int $commits = 0;
+    public int $rollbacks = 0;
 
-    public function beginTransaction(): void {}
-    public function commit(): void {}
-    public function rollBack(): void {}
+    public function beginTransaction(): void { $this->begins++; }
+    public function commit(): void { $this->commits++; }
+    public function rollBack(): void { $this->rollbacks++; }
     public function inTransaction(): bool { return false; }
 
     public function fetchOne(string $sql, array $parameters = []): ?array
@@ -40,7 +45,7 @@ final class FakeDatabaseAdapter implements DatabaseAdapterInterface
         if ($this->failExecute) {
             throw new \RuntimeException('simulated audit failure');
         }
-        return 1;
+        return array_shift($this->executeResults) ?? 1;
     }
 
     public function lastInsertId(): int { return $this->insertId; }

@@ -7,3 +7,5 @@ RedirectMatch 404 ^/qsystem3/(bootstrap\.php|.*\.(md|sql|bak))$
 
 RewriteEngine On
 RewriteRule ^secretary(?:/.*)?$ public/index.php [L,QSA]
+RewriteRule ^admin(?:/.*)?$ public/index.php [L,QSA]
+RewriteRule ^location/select$ public/index.php [L,QSA]

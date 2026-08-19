@@ -54,6 +54,15 @@ search/summary access audit. Search events contain only aggregate counts; summar
 events contain the PID and whether qsystem3 queue context existed. Neither event
 stores the search text or displayed patient/clinical content.
 
+## Multi-location administration
+
+Migration 003 adds editable clinic settings, append-only user/location/role
+assignments, administrative audit events, and location context on patient-access
+audits. Administrators with `qsystem3/access` plus `qsystem3/audit` use
+`/qsystem3/admin/locations`. Secretary views require an active secretary
+assignment at the selected clinic. See `docs/location-assignments.md` for the
+selection, reassignment, and future staff/location procedures.
+
 Patient-facing pages must use a separate public route/controller policy. They must not call staff bootstrap authorization accidentally. Patient-facing language codes are `en`, `fil`, and `ilo`; the selected language must be stored in the patient session and the pending/queue record.
 
 Every staff state-changing request must be a POST with an OpenEMR CSRF token, authenticated ACL authorization, validated stable action identifiers, prepared SQL, and an atomic transaction. Destructive GET actions are prohibited.

@@ -10,6 +10,7 @@ final class Response
         private readonly string $body,
         private readonly int $status = 200,
         private readonly string $contentType = 'text/html; charset=UTF-8',
+        private readonly ?string $location = null,
     ) {
     }
 
@@ -23,11 +24,19 @@ final class Response
         return new self($body, $status, 'text/plain; charset=UTF-8');
     }
 
+    public static function redirect(string $location): self
+    {
+        return new self('<!doctype html><title>Redirecting</title><a href="' . htmlspecialchars($location, ENT_QUOTES, 'UTF-8') . '">Continue</a>', 303, 'text/html; charset=UTF-8', $location);
+    }
+
     public function send(): void
     {
         http_response_code($this->status);
         header('Content-Type: ' . $this->contentType);
         header('Cache-Control: no-store');
+        if ($this->location !== null) {
+            header('Location: ' . $this->location);
+        }
         echo $this->body;
     }
 }

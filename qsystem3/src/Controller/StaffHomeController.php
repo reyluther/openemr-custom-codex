@@ -33,7 +33,8 @@ final class StaffHomeController
         return Response::html(
             '<!doctype html><html><head><meta charset="utf-8"><title>qsystem3</title></head>' .
             '<body><h1>qsystem3 foundation</h1><p>Authenticated OpenEMR user: ' . $username . '</p>' .
-            $administrativeMessage . '<p><a href="/qsystem3/secretary">Secretary workspace</a></p></body></html>'
+            $administrativeMessage . '<p><a href="/qsystem3/secretary">Secretary workspace</a></p>' .
+            ($this->authorization->canViewAuditHistory() ? '<p><a href="/qsystem3/admin/locations">Location and staff administration</a></p>' : '') . '</body></html>'
         );
     }
 }

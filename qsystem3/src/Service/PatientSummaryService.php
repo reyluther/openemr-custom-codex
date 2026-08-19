@@ -14,7 +14,7 @@ final class PatientSummaryService
     }
 
     /** @return array<string, mixed>|null */
-    public function find(int $patientPid): ?array
+    public function find(int $patientPid, int $locationId): ?array
     {
         if ($patientPid < 1) {
             throw new \InvalidArgumentException('Invalid patient identifier.');
@@ -40,17 +40,17 @@ final class PatientSummaryService
              FROM qsystem3_queue_entries q
              JOIN qsystem3_locations l ON l.id = q.location_id
              LEFT JOIN users u ON u.id = q.provider_id
-             WHERE q.patient_pid = ?
+             WHERE q.patient_pid = ? AND q.location_id = ?
              ORDER BY q.active DESC, q.enqueued_at DESC, q.id DESC LIMIT 1',
-            [$patientPid]
+            [$patientPid, $locationId]
         );
         $history = $this->database->fetchAll(
             'SELECT e.from_state, e.to_state, e.event_type, e.occurred_at
              FROM qsystem3_queue_events e
              JOIN qsystem3_queue_entries q ON q.id = e.queue_entry_id
-             WHERE q.patient_pid = ?
+             WHERE q.patient_pid = ? AND q.location_id = ?
              ORDER BY e.occurred_at DESC, e.id DESC LIMIT 10',
-            [$patientPid]
+            [$patientPid, $locationId]
         );
 
         $dob = $this->validDate((string)($patient['date_of_birth'] ?? ''));

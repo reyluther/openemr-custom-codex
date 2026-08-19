@@ -12,6 +12,8 @@ use QSystem3\Repository\PatientAccessAuditRepository;
 use QSystem3\Repository\SecretaryQueueRepository;
 use QSystem3\Service\PatientSearchService;
 use QSystem3\Service\PatientSummaryService;
+use QSystem3\Service\LocationContext;
+use QSystem3\Domain\AssignmentRole;
 use QSystem3\View\SecretaryView;
 
 final class SecretaryController
@@ -23,6 +25,7 @@ final class SecretaryController
         private readonly PatientSummaryService $patientSummary,
         private readonly PatientAccessAuditRepository $audit,
         private readonly SecretaryView $view,
+        private readonly LocationContext $locationContext,
     ) {
     }
 
@@ -31,10 +34,11 @@ final class SecretaryController
         if ($denied = $this->authorize($request)) {
             return $denied;
         }
-        $locations = $this->queues->activeLocations();
+        [$locations, $location] = $this->location();
+        $this->view->setLocationContext($locations, $location);
         return Response::html($this->view->dashboard(
-            $this->queues->counts(),
-            $locations === [] ? [] : $this->queues->queueRows([]),
+            $location === null ? $this->emptyCounts() : $this->queues->counts((int)$location['location_id']),
+            $location === null ? [] : $this->queues->queueRows((int)$location['location_id'], []),
             $locations
         ));
     }
@@ -45,9 +49,10 @@ final class SecretaryController
             return $denied;
         }
         try {
-            $locations = $this->queues->activeLocations();
-            $rows = $locations === [] ? [] : $this->queues->queueRows($request->query);
-            return Response::html($this->view->queues($rows, $locations, $this->queues->queueProviders(), $request->query));
+            [$locations, $location] = $this->location();
+            $this->view->setLocationContext($locations, $location);
+            $rows = $location === null ? [] : $this->queues->queueRows((int)$location['location_id'], $request->query);
+            return Response::html($this->view->queues($rows, $locations, $location === null ? [] : $this->queues->queueProviders((int)$location['location_id']), $request->query));
         } catch (InvalidArgumentException $exception) {
             return Response::html($this->view->error('Invalid queue filter', $exception->getMessage()), 400);
         }
@@ -58,8 +63,9 @@ final class SecretaryController
         if ($denied = $this->authorize($request)) {
             return $denied;
         }
-        $locations = $this->queues->activeLocations();
-        return Response::html($this->view->pending($locations === [] ? [] : $this->queues->pendingRows(), $locations !== []));
+        [$locations, $location] = $this->location();
+        $this->view->setLocationContext($locations, $location);
+        return Response::html($this->view->pending($location === null ? [] : $this->queues->pendingRows((int)$location['location_id']), $location !== null));
     }
 
     public function patients(Request $request): Response
@@ -67,13 +73,16 @@ final class SecretaryController
         if ($denied = $this->authorize($request)) {
             return $denied;
         }
+        [$locations, $location] = $this->location();
+        $this->view->setLocationContext($locations, $location);
+        if ($location === null) { return Response::html($this->view->error('No clinic location assigned', 'Select an assigned clinic or ask an administrator for access.'), 403); }
         if (!$this->hasPatientCriteria($request->query)) {
             return Response::html($this->view->patientSearch([], $request->query));
         }
         try {
             $results = $this->patientSearch->search($request->query);
             [$actorId, $username] = $this->actor();
-            $this->audit->append(null, $actorId, $username, 'patient_search', 'secretary_patient_search', [
+            $this->audit->append(null, $actorId, $username, (int)$location['location_id'], 'patient_search', 'secretary_patient_search', [
                 'result_count' => count($results),
                 'filter_count' => $this->patientSearch->filterCount($request->query),
             ]);
@@ -91,17 +100,20 @@ final class SecretaryController
         if ($denied = $this->authorize($request)) {
             return $denied;
         }
+        [$locations, $location] = $this->location();
+        $this->view->setLocationContext($locations, $location);
+        if ($location === null) { return Response::text('Clinic location access is not authorized.', 403); }
         $pid = filter_var($request->query['pid'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($pid === false) {
             return Response::text('Patient summary not found.', 404);
         }
         try {
-            $summary = $this->patientSummary->find((int)$pid);
+            $summary = $this->patientSummary->find((int)$pid, (int)$location['location_id']);
             if ($summary === null) {
                 return Response::text('Patient summary not found.', 404);
             }
             [$actorId, $username] = $this->actor();
-            $this->audit->append((int)$pid, $actorId, $username, 'patient_summary_view', 'secretary_patient_summary', [
+            $this->audit->append((int)$pid, $actorId, $username, (int)$location['location_id'], 'patient_summary_view', 'secretary_patient_summary', [
                 'queue_context_present' => $summary['queue'] !== null,
             ]);
             return Response::html($this->view->patientSummary($summary));
@@ -145,5 +157,17 @@ final class SecretaryController
             }
         }
         return false;
+    }
+
+    private function location(): array
+    {
+        [, $username] = $this->actor();
+        $locations = $this->locationContext->locations($username, AssignmentRole::SECRETARY);
+        return [$locations, $this->locationContext->selected($username, AssignmentRole::SECRETARY)];
+    }
+
+    private function emptyCounts(): array
+    {
+        return array_fill_keys(['waiting', 'called', 'no_response', 'awaiting_lab_xray', 'lab_xray_returned', 'pending', 'completed_today'], 0);
     }
 }

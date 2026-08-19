@@ -19,7 +19,7 @@ final class SecretaryQueueRepository
     }
 
     /** @return array<string, int> */
-    public function counts(): array
+    public function counts(int $locationId): array
     {
         $row = $this->database->fetchOne(
             "SELECT
@@ -29,10 +29,12 @@ final class SecretaryQueueRepository
                 SUM(state = 'awaiting_lab_xray' AND active = 1) AS awaiting_lab_xray,
                 SUM(state = 'lab_xray_returned' AND active = 1) AS lab_xray_returned,
                 SUM(state = 'completed' AND DATE(completed_at) = CURRENT_DATE()) AS completed_today
-             FROM qsystem3_queue_entries"
+             FROM qsystem3_queue_entries WHERE location_id = ?",
+            [$locationId]
         ) ?? [];
         $pending = $this->database->fetchOne(
-            "SELECT COUNT(*) AS total FROM qsystem3_pending_patients WHERE status = 'pending'"
+            "SELECT COUNT(*) AS total FROM qsystem3_pending_patients WHERE status = 'pending' AND location_id = ?",
+            [$locationId]
         );
         return [
             'waiting' => (int)($row['waiting'] ?? 0),
@@ -46,9 +48,11 @@ final class SecretaryQueueRepository
     }
 
     /** @return list<array<string, mixed>> */
-    public function queueRows(array $input): array
+    public function queueRows(int $locationId, array $input): array
     {
         [$conditions, $parameters, $page] = $this->filters($input);
+        array_unshift($conditions, 'q.location_id = ?');
+        array_unshift($parameters, $locationId);
         $offset = ($page - 1) * self::PAGE_SIZE;
         $where = $conditions === [] ? '' : ' WHERE ' . implode(' AND ', $conditions);
 
@@ -68,7 +72,7 @@ final class SecretaryQueueRepository
     }
 
     /** @return list<array<string, mixed>> */
-    public function pendingRows(): array
+    public function pendingRows(int $locationId): array
     {
         return $this->database->fetchAll(
             "SELECT p.id, p.patient_pid, p.display_name_snapshot, p.date_of_birth,
@@ -77,8 +81,9 @@ final class SecretaryQueueRepository
              FROM qsystem3_pending_patients p
              JOIN qsystem3_locations l ON l.id = p.location_id
              LEFT JOIN users u ON u.id = p.provider_id
-             WHERE p.status = 'pending'
-             ORDER BY p.submitted_at, p.id LIMIT 50"
+             WHERE p.status = 'pending' AND p.location_id = ?
+             ORDER BY p.submitted_at, p.id LIMIT 50",
+            [$locationId]
         );
     }
 
@@ -91,12 +96,13 @@ final class SecretaryQueueRepository
     }
 
     /** @return list<array<string, mixed>> */
-    public function queueProviders(): array
+    public function queueProviders(int $locationId): array
     {
         return $this->database->fetchAll(
             'SELECT DISTINCT u.id, u.fname, u.lname
              FROM qsystem3_queue_entries q JOIN users u ON u.id = q.provider_id
-             ORDER BY u.lname, u.fname, u.id LIMIT 100'
+             WHERE q.location_id = ? ORDER BY u.lname, u.fname, u.id LIMIT 100',
+            [$locationId]
         );
     }
 
@@ -105,7 +111,7 @@ final class SecretaryQueueRepository
     {
         $conditions = [];
         $parameters = [];
-        foreach (['provider' => 'q.provider_id', 'location' => 'q.location_id'] as $key => $column) {
+        foreach (['provider' => 'q.provider_id'] as $key => $column) {
             $raw = trim((string)($input[$key] ?? ''));
             if ($raw === '') {
                 continue;

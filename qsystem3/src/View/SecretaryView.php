@@ -11,6 +11,15 @@ use QSystem3\Security\Escaper;
 
 final class SecretaryView
 {
+    private array $assignedLocations = [];
+    private ?array $selectedLocation = null;
+
+    public function setLocationContext(array $locations, ?array $selected): void
+    {
+        $this->assignedLocations = $locations;
+        $this->selectedLocation = $selected;
+    }
+
     public function dashboard(array $counts, array $rows, array $locations): string
     {
         $cards = [
@@ -45,7 +54,6 @@ final class SecretaryView
             '<p>Read-only queue status with bounded results.</p></div></section>';
         $content .= '<section class="panel"><form class="filter-grid" method="get" action="/qsystem3/secretary/queues">' .
             $this->select('provider', 'Provider', $providers, $filters['provider'] ?? '', 'id', static fn(array $row): string => trim(($row['fname'] ?? '') . ' ' . ($row['lname'] ?? ''))) .
-            $this->select('location', 'Location', $locations, $filters['location'] ?? '', 'id', static fn(array $row): string => (string)$row['display_name']) .
             $this->enumSelect('state', 'Queue state', QueueState::all(), $filters['state'] ?? '') .
             $this->enumSelect('priority', 'Priority', PriorityClass::all(), $filters['priority'] ?? '') .
             '<label>Date<input type="date" name="date" value="' . Escaper::attribute($filters['date'] ?? '') . '"></label>' .
@@ -159,11 +167,24 @@ final class SecretaryView
         foreach ($links as $key => [$href, $label]) {
             $nav .= '<a href="' . $href . '"' . ($active === $key ? ' aria-current="page" class="active"' : '') . '>' . $label . '</a>';
         }
+        $location = '';
+        if ($this->selectedLocation !== null) {
+            $location = '<div class="notice"><strong>Clinic:</strong> ' . Escaper::html($this->selectedLocation['display_name']) . '</div>';
+        }
+        if (count($this->assignedLocations) > 1) {
+            $location .= '<form method="post" action="/qsystem3/location/select" class="location-selector">' . \QSystem3\Security\Csrf::field() .
+                '<label>Change clinic<select name="location_id">';
+            foreach ($this->assignedLocations as $row) {
+                $id = (int)$row['location_id'];
+                $location .= '<option value="' . $id . '"' . ((int)($this->selectedLocation['location_id'] ?? 0) === $id ? ' selected' : '') . '>' . Escaper::html($row['display_name']) . '</option>';
+            }
+            $location .= '</select></label><input type="hidden" name="assignment_role" value="secretary"><button type="submit">Select</button></form>';
+        }
         return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' .
             '<title>' . Escaper::html($title) . ' · qsystem3</title><link rel="stylesheet" href="/qsystem3/public/assets/secretary.css"></head>' .
             '<body><a class="skip-link" href="#main-content">Skip to content</a><header class="app-header"><a class="brand" href="/qsystem3/secretary"><span>Q3</span><strong>Queue System</strong></a>' .
             '<nav aria-label="Secretary navigation">' . $nav . '</nav><div class="role-label">Secretary · Read only</div></header>' .
-            '<main id="main-content" class="page-shell">' . $content . '</main><footer>qsystem3 staff workspace · Patient-summary access is audited</footer></body></html>';
+            '<main id="main-content" class="page-shell">' . $location . $content . '</main><footer>qsystem3 staff workspace · Patient-summary access is audited</footer></body></html>';
     }
 
     private function queueTable(array $rows): string

@@ -1,0 +1,80 @@
+<?php
+
+declare(strict_types=1);
+
+namespace QSystem3\Service;
+
+use OpenEMR\Gacl\Gacl;
+use QSystem3\Contracts\DatabaseAdapterInterface;
+use QSystem3\Domain\AssignmentRole;
+
+final class OpenEmrStaffEligibility
+{
+    private $permission;
+
+    public function __construct(private readonly DatabaseAdapterInterface $database, ?callable $permission = null)
+    {
+        $this->permission = $permission ?? static function (string $username, string $permission): bool {
+            static $gacl;
+            $gacl ??= new Gacl();
+            return $gacl->acl_check('qsystem3', $permission, 'users', $username) === true;
+        };
+    }
+
+    public function requireEligible(string $username, string $role): array
+    {
+        $role = AssignmentRole::requireValid($role);
+        $username = trim($username);
+        if ($username === '') {
+            throw new \InvalidArgumentException('Username is required.');
+        }
+        $user = $this->database->fetchOne(
+            'SELECT id, username, fname, lname, active, authorized, calendar FROM users WHERE username = ? LIMIT 1',
+            [$username]
+        );
+        if ($user === null || (int)$user['active'] !== 1) {
+            throw new \InvalidArgumentException('The OpenEMR account does not exist or is inactive.');
+        }
+        $permission = match ($role) {
+            AssignmentRole::PROVIDER => 'provider_queue',
+            AssignmentRole::SECRETARY => 'secretary',
+            AssignmentRole::ADMINISTRATOR => 'audit',
+        };
+        if (!(bool)($this->permission)($username, 'access') || !(bool)($this->permission)($username, $permission)) {
+            throw new \InvalidArgumentException('The account lacks the required qsystem3 functional role.');
+        }
+        $requiredGroup = match ($role) {
+            AssignmentRole::PROVIDER => 'qsystem_doctors',
+            AssignmentRole::SECRETARY => 'qsystem_secretaries',
+            AssignmentRole::ADMINISTRATOR => 'qsystem_auditors',
+        };
+        $membership = $this->database->fetchOne(
+            'SELECT 1 FROM gacl_groups_aro_map m
+             JOIN gacl_aro a ON a.id = m.aro_id
+             JOIN gacl_aro_groups g ON g.id = m.group_id
+             WHERE a.section_value = ? AND a.value = ? AND g.value = ? LIMIT 1',
+            ['users', $username, $requiredGroup]
+        );
+        if ($membership === null) {
+            throw new \InvalidArgumentException('The account is not a member of the required qsystem3 group.');
+        }
+        if ($role === AssignmentRole::PROVIDER && ((int)$user['authorized'] !== 1 || (int)$user['calendar'] !== 1)) {
+            throw new \InvalidArgumentException('Provider assignments require authorized provider and calendar configuration.');
+        }
+        if ($role === AssignmentRole::SECRETARY && ((int)$user['authorized'] === 1 || (int)$user['calendar'] === 1)) {
+            throw new \InvalidArgumentException('Secretary assignments require a non-provider, non-calendar account.');
+        }
+        return $user;
+    }
+
+    public function eligible(string $role): array
+    {
+        AssignmentRole::requireValid($role);
+        $rows = $this->database->fetchAll(
+            'SELECT id, username, fname, lname, active, authorized, calendar FROM users WHERE active = 1 ORDER BY lname, fname, username'
+        );
+        return array_values(array_filter($rows, function (array $row) use ($role): bool {
+            try { $this->requireEligible((string)$row['username'], $role); return true; } catch (\Throwable) { return false; }
+        }));
+    }
+}

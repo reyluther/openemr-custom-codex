@@ -14,6 +14,8 @@ use QSystem3\Service\PatientSearchService;
 use QSystem3\Service\PatientSummaryService;
 use QSystem3\Tests\Support\FakeDatabaseAdapter;
 use QSystem3\View\SecretaryView;
+use QSystem3\Service\LocationContext;
+use QSystem3\Repository\UserLocationRepository;
 
 final class SecretaryControllerTest extends TestCase
 {
@@ -99,6 +101,7 @@ final class SecretaryControllerTest extends TestCase
             new PatientSummaryService($db),
             new PatientAccessAuditRepository($db),
             new SecretaryView(),
+            new LocationContext(new UserLocationRepository($db)),
         );
     }
 
@@ -110,7 +113,8 @@ final class SecretaryControllerTest extends TestCase
             'sex' => 'Female', 'phone_home' => '', 'phone_cell' => '', 'street' => '', 'city' => '', 'state' => '',
             'postal_code' => '', 'assigned_provider_id' => null, 'provider_fname' => '', 'provider_lname' => '',
         ], null];
-        $db->allResults = [[]];
+        $location = [['location_id' => 2, 'display_name' => 'DVMC Bone and Joints Clinic', 'display_order' => 1]];
+        $db->allResults = [$location, $location, []];
         return $db;
     }
 

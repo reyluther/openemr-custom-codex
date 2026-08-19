@@ -40,6 +40,13 @@ final class RouterTest extends TestCase
         self::assertSame(404, $this->statusOf($response));
     }
 
+    public function testAdminAndLocationSelectionRoutesAreRecognizedButUnavailableWithoutServices(): void
+    {
+        $router = new Router(new FakeAuthorization(true));
+        self::assertSame(503, $this->statusOf($router->dispatch(new Request('GET', '/qsystem3/admin/locations', [], []))));
+        self::assertSame(503, $this->statusOf($router->dispatch(new Request('POST', '/qsystem3/location/select', [], []))));
+    }
+
     private function statusOf(object $response): int
     {
         $reflection = new \ReflectionClass($response);

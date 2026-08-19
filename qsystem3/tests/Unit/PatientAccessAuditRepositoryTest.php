@@ -14,7 +14,7 @@ final class PatientAccessAuditRepositoryTest extends TestCase
     {
         $db = new FakeDatabaseAdapter();
         $repository = new PatientAccessAuditRepository($db);
-        $repository->append(null, 7, 'jona', 'patient_search', 'secretary_patient_search', [
+        $repository->append(null, 7, 'jona', 3, 'patient_search', 'secretary_patient_search', [
             'result_count' => 2,
             'filter_count' => 1,
             'query_text' => 'must not be stored',
