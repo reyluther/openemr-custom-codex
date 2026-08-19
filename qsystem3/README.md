@@ -72,6 +72,16 @@ GET-only `patient-record` route. Every route revalidates the active OpenEMR
 provider, ACLs, selected location assignment, and—where applicable—queue-entry
 ownership and optimistic version. Manual scheduler bypass is intentionally absent.
 
+## Phase 4A patient intake
+
+Anonymous routes under `/qsystem3/`, `/language`, `/checkin`, `/register`, and
+`/confirmation` use a separate `qsystem3_patient_workflow` session namespace,
+OpenEMR-compatible CSRF, no-store responses, bounded rate events, opaque pending
+references, and English/Filipino/Ilocano language catalogs. Public identification
+uses the deployed `pubpid` convention, exact DOB, and normalized exact middle
+name. Secretary approval uses OpenEMR `PatientService::insert()` and records a
+retryable `recovery_required` state before queue completion.
+
 Patient-facing pages must use a separate public route/controller policy. They must not call staff bootstrap authorization accidentally. Patient-facing language codes are `en`, `fil`, and `ilo`; the selected language must be stored in the patient session and the pending/queue record.
 
 Every staff state-changing request must be a POST with an OpenEMR CSRF token, authenticated ACL authorization, validated stable action identifiers, prepared SQL, and an atomic transaction. Destructive GET actions are prohibited.

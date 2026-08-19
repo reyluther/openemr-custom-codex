@@ -12,6 +12,9 @@ final class Csrf
 
     public static function token(): string
     {
+        if (empty($_SESSION['csrf_private_key'])) {
+            $_SESSION['csrf_private_key'] = random_bytes(32);
+        }
         return (string)CsrfUtils::collectCsrfToken(self::FORM_ID);
     }
 
@@ -22,6 +25,9 @@ final class Csrf
 
     public static function verify(array $input): bool
     {
+        if (empty($_SESSION['csrf_private_key'])) {
+            return false;
+        }
         return isset($input['csrf_token_form']) && CsrfUtils::verifyCsrfToken((string)$input['csrf_token_form'], self::FORM_ID);
     }
 }

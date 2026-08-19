@@ -24,6 +24,13 @@ final class QueueEntryRepository
     public function createActiveEntry(array $entry): int
     {
         return Transaction::run($this->database, function () use ($entry): int {
+            return $this->createActiveEntryLocked($entry);
+        });
+    }
+
+    /** Call only while the caller owns the surrounding database transaction. */
+    public function createActiveEntryLocked(array $entry): int
+    {
             $identity = [$entry['patient_pid'], $entry['provider_id'], $entry['location_id']];
             $existing = $this->database->fetchOne(
                 'SELECT id FROM qsystem3_queue_entries
@@ -70,7 +77,6 @@ final class QueueEntryRepository
                 $entry['reason'] ?? null
             );
             return $id;
-        });
     }
 
     public function transition(int $queueId, string $fromState, string $toState, int $expectedVersion, int $actorUserId, string $actorType, ?string $reason = null, ?array $metadata = null): void
@@ -130,6 +136,8 @@ final class QueueEntryRepository
             case QueueState::LAB_XRAY_RETURNED:
                 $set[] = 'callable = 1';
                 $set[] = 'lab_returned_at = NOW(6)';
+                $set[] = "priority_class = 'lab_xray_returned'";
+                $set[] = 'priority_weight = 3';
                 break;
             case QueueState::SENT_TO_ASC:
                 $set[] = 'callable = 0';

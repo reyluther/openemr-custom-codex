@@ -162,7 +162,7 @@ final class SecretaryView
 
     private function layout(string $title, string $active, string $content): string
     {
-        $links = ['dashboard' => ['/qsystem3/secretary', 'Dashboard'], 'queues' => ['/qsystem3/secretary/queues', 'Queues'], 'pending' => ['/qsystem3/secretary/pending', 'Pending'], 'patients' => ['/qsystem3/secretary/patients', 'Patient search']];
+        $links = ['dashboard' => ['/qsystem3/secretary', 'Dashboard'], 'queues' => ['/qsystem3/secretary/queues', 'Queues'], 'pending' => ['/qsystem3/secretary/pending-admin', 'Pending'], 'patients' => ['/qsystem3/secretary/patients', 'Patient search']];
         $nav = '';
         foreach ($links as $key => [$href, $label]) {
             $nav .= '<a href="' . $href . '"' . ($active === $key ? ' aria-current="page" class="active"' : '') . '>' . $label . '</a>';

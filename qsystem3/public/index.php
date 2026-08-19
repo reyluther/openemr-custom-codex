@@ -35,6 +35,13 @@ use QSystem3\Service\ProviderQueueScope;
 use QSystem3\Service\QueueWorkflowService;
 use QSystem3\Service\SchedulerPersistenceService;
 use QSystem3\View\DoctorView;
+use QSystem3\Controller\PendingAdminController;
+use QSystem3\Repository\PendingAdminRepository;
+use QSystem3\Repository\PublicIntakeRepository;
+use QSystem3\PublicFlow\IntakeValidator;
+use QSystem3\Service\OpenEmrPatientCreator;
+use QSystem3\Service\PendingPatientWorkflowService;
+use QSystem3\View\PendingAdminView;
 
 $request = Request::fromGlobals();
 $authorization = new OpenEmrAclAuthorization();
@@ -64,7 +71,9 @@ $queueEntries = new QueueEntryRepository($database, new QueueEventRepository($da
 $doctor = new DoctorController($authorization, $locationContext, new ProviderQueueScope($authorization, $assignments, $database),
     new DoctorQueueRepository($database), new SchedulerPersistenceService($database, $queueEntries, new SchedulerStateRepository($database)),
     new QueueWorkflowService($database, $queueEntries, new AscItemRepository($database)), new DoctorView());
-$router = new Router($authorization, $secretary, $staffHome, $admin, new LocationSelectionController($locationContext), $doctor);
+$pendingAdmin = new PendingAdminController($authorization,$locationContext,new PendingAdminRepository($database),
+    new PendingPatientWorkflowService($database,new PublicIntakeRepository($database),$queueEntries,new OpenEmrPatientCreator()),new IntakeValidator(),new PendingAdminView());
+$router = new Router($authorization, $secretary, $staffHome, $admin, new LocationSelectionController($locationContext), $doctor, $pendingAdmin);
 
 try {
     $response = $router->dispatch($request);
