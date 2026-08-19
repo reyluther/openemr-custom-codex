@@ -1,6 +1,13 @@
 # qsystem3 ACL Registration Plan
 
-Phase 2A does not register ACLs or modify OpenEMR ACL tables. Until registration is completed, `OpenEmrAclAuthorization` denies access when the qsystem3 ACL objects are absent.
+The LAB registration was completed during Phase 2C. Runtime authorization uses
+OpenEMR's native `Gacl::acl_check('qsystem3', $permission, 'users', $username)` so
+OpenEMR remains the authority for enabled rules, allow/deny results, object
+mappings, and inheritance. `AclMain::aclCheckCore()` is intentionally unsuitable
+here because its built-in Administrator override grants every object, including
+qsystem3 roles that policy requires to remain isolated. qsystem3 does not add a
+custom superuser bypass. Missing objects, inactive or missing users, unknown
+permissions, and ACL failures all fail closed.
 
 ## Proposed permissions
 
@@ -15,7 +22,10 @@ values:
   audit
 ```
 
-These must be created through the OpenEMR ACL administration/API conventions, not by a qsystem3 web installer. OpenEMR 7.0.3 provides ACL administration through the `gacl` UI and helper APIs such as `AclExtended::aclAdd`, `AclExtended::aclExist`, and `AclExtended::aclRemove`; the exact ACO/ARO mapping must be verified on the LAB instance before execution.
+These are managed through OpenEMR's GACL API by CLI-only deployment tools, never
+by a web installer. `tools/register_acl.php --dry-run` performs complete preflight
+without writing. `--apply` is reserved for an approved deployment and must not be
+run against a database that has not been checkpointed.
 
 ## Assignment plan
 
@@ -24,11 +34,17 @@ These must be created through the OpenEMR ACL administration/API conventions, no
 - `qsystem3/secretary`: the approved secretary group only.
 - `qsystem3/audit`: designated supervisors/auditors only.
 
-Do not assume usernames. Identify doctor accounts from OpenEMR's provider/authorized-user administration and identify the Secretary account from the approved group assignment. Use group membership rather than hard-coded usernames wherever possible.
+The initial approved doctor assignments are `ryan` and `jop`. The tool makes no
+secretary assignment and never assigns `dvmcradio`. Future secretary accounts are
+created in the OpenEMR UI and assigned administratively after they exist.
+
+Provider-queue authorization is necessary but not sufficient: controller and
+service methods must also compare the requested provider ID with the authenticated
+user's provider ID. An ACL grant must never expose another provider's queue.
 
 ## Safe rollout
 
-1. Back up the OpenEMR database and record the current ACL objects.
+1. Back up all qsystem3-relevant ACL records and generate an exact ID manifest.
 2. Confirm the current ACO/ARO section and value conventions in the LAB ACL administration UI.
 3. Add each object idempotently: check section/value existence before adding it.
 4. Assign permissions to approved existing groups.
@@ -37,6 +53,9 @@ Do not assume usernames. Identify doctor accounts from OpenEMR's provider/author
 
 ## Rollback
 
-Use the OpenEMR ACL administration/API to remove only the qsystem3 objects and assignments created by this plan. Do not remove shared OpenEMR sections, groups, or unrelated ACL rules. Record object identifiers during registration so rollback is exact.
+`tools/rollback_acl.php` reads the private checkpoint ID manifest. It defaults to
+dry-run, requires both `--execute` and `--confirm=REMOVE-QSYSTEM3-ACL` to write,
+and refuses rollback when managed groups or rules have unexpected relationships.
+The manifest must remain outside the web tree and outside Git.
 
-No ACL registration is executed by Phase 2A.
+Neither registration nor rollback is part of ordinary application runtime.

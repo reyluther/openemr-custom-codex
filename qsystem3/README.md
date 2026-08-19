@@ -25,6 +25,13 @@ The root entry point is `index.php`. It loads OpenEMR's `interface/globals.php` 
 
 Staff controllers must use `OpenEmrAclAuthorization`. The expected ACL section is `qsystem3`, with permissions for `access`, `provider_queue`, `secretary`, and `audit`. ACL registration is an OpenEMR administration/deployment task and is not performed by Phase 1.
 
+Authorization delegates to OpenEMR's native ACL evaluator and independently
+requires an active authenticated user. Deployment tooling is CLI-only:
+`tools/register_acl.php` requires `--dry-run` or explicit `--apply`, while
+`tools/rollback_acl.php` is dry-run by default and requires a private checkpoint
+manifest plus explicit destructive confirmation. These tools are not application
+entry points and must remain blocked over HTTP.
+
 Patient-facing pages must use a separate public route/controller policy. They must not call staff bootstrap authorization accidentally. Patient-facing language codes are `en`, `fil`, and `ilo`; the selected language must be stored in the patient session and the pending/queue record.
 
 Every staff state-changing request must be a POST with an OpenEMR CSRF token, authenticated ACL authorization, validated stable action identifiers, prepared SQL, and an atomic transaction. Destructive GET actions are prohibited.

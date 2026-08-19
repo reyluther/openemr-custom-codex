@@ -1,0 +1,44 @@
+# Secretary Read-only Patient Summary
+
+The approved secretary interface is a qsystem3-owned, read-only patient-summary
+page. It must not grant broad Clinician, Physician, Administrator, or Auditor
+access merely to reuse OpenEMR chart screens.
+
+## Initial minimum-necessary display
+
+- PID, full name, date of birth, calculated age, and sex.
+- Contact fields needed for registration or check-in only.
+- Address needed for registration verification.
+- Assigned provider.
+- Queue location and current queue status.
+- Encounter dates and provider names, without editable encounter content.
+- Finalized laboratory-result summaries.
+- Finalized radiology-report summaries.
+- Active medication summary, without prescribing controls.
+- A document list only when sensitivity and document-access policy can be
+  enforced for each item.
+
+Detailed billing information is excluded from the initial interface.
+
+## Mandatory protections
+
+- Enforce both `qsystem3/access` and `qsystem3/secretary` on the server.
+- Provide no edit, save, upload, delete, sign, prescribe, or billing controls.
+- Do not link directly to OpenEMR edit pages.
+- Exclude draft, preliminary, and otherwise unfinalized clinical content.
+- Use parameterized queries with an explicit allow-list of selected columns.
+- Audit every patient-record view with actor, patient, purpose/context, and time;
+  never place clinical content in the audit message.
+- Apply minimum-necessary display, encounter sensitivity, and per-document access
+  checks before rendering.
+- Escape every displayed value and fail closed when authorization or sensitivity
+  status cannot be determined.
+- Keep all mutations on separate routes that are unavailable to secretaries.
+
+## Future extension points
+
+Radiology, laboratory, and pharmacy modules may later provide approved finalized
+summaries through narrow service interfaces. Each module must enforce its own
+finalization, sensitivity, and record-scope rules in addition to qsystem3 ACLs.
+No future-module permission, ACL object, route, or implementation is registered by
+this design document.
