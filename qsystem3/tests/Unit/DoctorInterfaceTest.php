@@ -14,6 +14,7 @@ final class DoctorInterfaceTest extends TestCase
         $html=(new DoctorView())->dashboard(['called'=>1],$row,[],[],[],[],[],[['location_id'=>2,'display_name'=>'Clinic']],['location_id'=>2,'display_name'=>'Clinic']);
         self::assertStringNotContainsString('<script>', $html);self::assertStringContainsString('&lt;script&gt;', $html);
         self::assertStringContainsString('method="post" action="/qsystem3/doctor/complete"',$html);
+        self::assertStringNotContainsString('Confirm completion',$html);
         self::assertStringContainsString('Open Patient Record',$html);self::assertStringNotContainsString('prompt(',$html);
         self::assertStringNotContainsString('phone',$html);self::assertStringNotContainsString('address',$html);
     }
