@@ -19,6 +19,19 @@ final class ProviderQueueScope
 
     public function requireOwnedEntry(string $username, int $providerId, int $locationId, int $queueEntryId): array
     {
+        $this->requireProvider($username, $providerId, $locationId);
+        $entry = $this->database->fetchOne(
+            'SELECT * FROM qsystem3_queue_entries WHERE id = ? AND provider_id = ? AND location_id = ? LIMIT 1',
+            [$queueEntryId, $providerId, $locationId]
+        );
+        if ($entry === null) {
+            throw new \RuntimeException('Queue entry ownership denied.');
+        }
+        return $entry;
+    }
+
+    public function requireProvider(string $username, int $providerId, int $locationId): array
+    {
         if (!$this->authorization->canAccessStaff() || !$this->authorization->canManageProviderQueue()) {
             throw new \RuntimeException('Provider queue access denied.');
         }
@@ -30,13 +43,6 @@ final class ProviderQueueScope
             !$this->assignments->hasActive($username, $locationId, AssignmentRole::PROVIDER)) {
             throw new \RuntimeException('Provider location access denied.');
         }
-        $entry = $this->database->fetchOne(
-            'SELECT * FROM qsystem3_queue_entries WHERE id = ? AND provider_id = ? AND location_id = ? LIMIT 1',
-            [$queueEntryId, $providerId, $locationId]
-        );
-        if ($entry === null) {
-            throw new \RuntimeException('Queue entry ownership denied.');
-        }
-        return $entry;
+        return $user;
     }
 }

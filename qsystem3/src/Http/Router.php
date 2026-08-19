@@ -9,6 +9,7 @@ use QSystem3\Controller\StaffHomeController;
 use QSystem3\Controller\SecretaryController;
 use QSystem3\Controller\AdminController;
 use QSystem3\Controller\LocationSelectionController;
+use QSystem3\Controller\DoctorController;
 
 final class Router
 {
@@ -18,6 +19,7 @@ final class Router
         private readonly ?StaffHomeController $staffHome = null,
         private readonly ?AdminController $admin = null,
         private readonly ?LocationSelectionController $locationSelection = null,
+        private readonly ?DoctorController $doctor = null,
     ) {
     }
 
@@ -57,6 +59,13 @@ final class Router
         if (isset($adminRoutes[$request->path])) {
             return $this->admin?->{$adminRoutes[$request->path]}($request) ?? Response::text('qsystem3 administration is unavailable.', 503);
         }
+        $doctorRoutes = [
+            '/qsystem3/doctor'=>'dashboard','/qsystem3/doctor/'=>'dashboard','/qsystem3/doctor/queue'=>'dashboard',
+            '/qsystem3/doctor/history'=>'history','/qsystem3/doctor/call-next'=>'callNext','/qsystem3/doctor/no-response'=>'noResponse',
+            '/qsystem3/doctor/requeue'=>'requeue','/qsystem3/doctor/send-lab'=>'sendLab','/qsystem3/doctor/complete'=>'complete',
+            '/qsystem3/doctor/send-asc'=>'sendAsc','/qsystem3/doctor/patient-record'=>'patientRecord',
+        ];
+        if(isset($doctorRoutes[$request->path]))return $this->doctor?->{$doctorRoutes[$request->path]}($request)??Response::text('qsystem3 provider service is unavailable.',503);
 
         return Response::text('qsystem3 route not found.', 404);
     }

@@ -125,7 +125,7 @@ final class QueueWorkflowIntegrationTest extends TestCase
     {
         $id = self::$workflow->checkIn($this->entry(1003, 2001, self::$locationId));
         $row = self::$queues->find($id);
-        self::$workflow->sendToLabXray($id, QueueState::WAITING, (int)$row['version'], 9001);
+        self::$workflow->sendToLabXray($id, QueueState::WAITING, (int)$row['version'], 9001, 'laboratory', 'Synthetic request');
         $row = self::$queues->find($id);
         self::assertSame(0, (int)$row['callable']);
         self::$workflow->returnFromLabXray($id, (int)$row['version'], 0, 'kiosk');
@@ -235,6 +235,12 @@ final class QueueWorkflowIntegrationTest extends TestCase
         $called = self::$scheduler->callNext(2001, self::$locationId, 9001, new DateTimeImmutable('2026-08-19 12:00:00'), PriorityClass::DEFAULT_WEIGHTS, 999999);
         self::assertContains((int)$called['id'], [$first, $second]);
         self::assertSame(QueueState::CALLED, $called['state']);
+        try {
+            self::$scheduler->callNext(2001, self::$locationId, 9001, new DateTimeImmutable('2026-08-19 12:00:00'), PriorityClass::DEFAULT_WEIGHTS, 999999);
+            self::fail('Expected the active called slot to block a second call.');
+        } catch (ConflictException) {
+        }
+        self::$workflow->complete((int)$called['id'], QueueState::CALLED, (int)$called['version'], 9001);
         $calledAgain = self::$scheduler->callNext(2001, self::$locationId, 9001, new DateTimeImmutable('2026-08-19 12:00:00'), PriorityClass::DEFAULT_WEIGHTS, 999999);
         self::assertNotSame((int)$called['id'], (int)$calledAgain['id']);
         self::assertSame(QueueState::WAITING, self::$queues->find((int)self::$queues->findOtherActiveEntries(1011)[0]['id'])['state']);

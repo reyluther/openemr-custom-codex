@@ -44,9 +44,13 @@ final class QueueWorkflowService
         $this->queues->transition($id, QueueState::NO_RESPONSE, QueueState::WAITING, $version, $actorId, $actorType, 'requeue');
     }
 
-    public function sendToLabXray(int $id, string $fromState, int $version, int $actorId, string $actorType = 'provider'): void
+    public function sendToLabXray(int $id, string $fromState, int $version, int $actorId, string $category, ?string $label = null, string $actorType = 'provider'): void
     {
-        $this->queues->transition($id, $fromState, QueueState::AWAITING_LAB_XRAY, $version, $actorId, $actorType, 'send_to_lab_xray');
+        if (!in_array($category, ['laboratory', 'xray'], true) || ($label !== null && mb_strlen($label) > 120)) {
+            throw new \InvalidArgumentException('Invalid laboratory/X-ray request.');
+        }
+        $this->queues->transition($id, $fromState, QueueState::AWAITING_LAB_XRAY, $version, $actorId, $actorType,
+            'send_to_lab_xray', ['request_category' => $category, 'request_label' => $label]);
     }
 
     public function returnFromLabXray(int $id, int $version, int $actorId, string $actorType = 'kiosk'): void
@@ -61,6 +65,10 @@ final class QueueWorkflowService
 
     public function sendToAsc(int $id, string $fromState, int $version, int $actorId, string $procedureName, ?string $notes = null, string $actorType = 'provider'): int
     {
+        $procedureName = trim($procedureName); $notes = trim((string)$notes) ?: null;
+        if ($procedureName === '' || mb_strlen($procedureName) > 150 || ($notes !== null && mb_strlen($notes) > 500)) {
+            throw new \InvalidArgumentException('Invalid ASC procedure details.');
+        }
         return Transaction::run($this->database, function () use ($id, $fromState, $version, $actorId, $procedureName, $notes, $actorType): int {
             $this->queues->lockAndValidate($id, $fromState, $version);
             $ascId = $this->ascItems->createInTransaction($id, $procedureName, $notes);

@@ -10,6 +10,7 @@ use QSystem3\Infrastructure\Transaction;
 use QSystem3\Repository\QueueEntryRepository;
 use QSystem3\Repository\SchedulerStateRepository;
 use QSystem3\Scheduling\FairScheduler;
+use QSystem3\Domain\ConflictException;
 
 final class SchedulerPersistenceService
 {
@@ -26,6 +27,9 @@ final class SchedulerPersistenceService
     {
         return Transaction::run($this->database, function () use ($providerId, $locationId, $actorId, $now, $weights, $maximumWaitSeconds, $agingStepSeconds): ?array {
             $state = $this->states->getForUpdate($providerId, $locationId);
+            if ($this->queues->currentCalledForUpdate($providerId, $locationId) !== null) {
+                throw new ConflictException('Complete or release the current called patient before calling another.');
+            }
             $candidates = $this->queues->callableCandidatesForUpdate($providerId, $locationId);
             $selection = $this->scheduler->selectNext($candidates, $state, $now, $weights, $maximumWaitSeconds, $agingStepSeconds);
             $this->states->save($providerId, $locationId, $selection['state']);

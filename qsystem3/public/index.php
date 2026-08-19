@@ -25,6 +25,16 @@ use QSystem3\View\AdminView;
 use QSystem3\Service\LocationContext;
 use QSystem3\Service\LocationAdministrationService;
 use QSystem3\Service\OpenEmrStaffEligibility;
+use QSystem3\Controller\DoctorController;
+use QSystem3\Repository\DoctorQueueRepository;
+use QSystem3\Repository\QueueEntryRepository;
+use QSystem3\Repository\QueueEventRepository;
+use QSystem3\Repository\AscItemRepository;
+use QSystem3\Repository\SchedulerStateRepository;
+use QSystem3\Service\ProviderQueueScope;
+use QSystem3\Service\QueueWorkflowService;
+use QSystem3\Service\SchedulerPersistenceService;
+use QSystem3\View\DoctorView;
 
 $request = Request::fromGlobals();
 $authorization = new OpenEmrAclAuthorization();
@@ -50,7 +60,11 @@ $staffHome = new StaffHomeController(
 );
 $admin = new AdminController($authorization, $locations, $assignments, $eligibility,
     new LocationAdministrationService($database, $locations, $assignments, new AdminAuditRepository($database), $eligibility), new AdminView());
-$router = new Router($authorization, $secretary, $staffHome, $admin, new LocationSelectionController($locationContext));
+$queueEntries = new QueueEntryRepository($database, new QueueEventRepository($database));
+$doctor = new DoctorController($authorization, $locationContext, new ProviderQueueScope($authorization, $assignments, $database),
+    new DoctorQueueRepository($database), new SchedulerPersistenceService($database, $queueEntries, new SchedulerStateRepository($database)),
+    new QueueWorkflowService($database, $queueEntries, new AscItemRepository($database)), new DoctorView());
+$router = new Router($authorization, $secretary, $staffHome, $admin, new LocationSelectionController($locationContext), $doctor);
 
 try {
     $response = $router->dispatch($request);

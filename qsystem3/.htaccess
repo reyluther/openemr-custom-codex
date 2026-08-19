@@ -9,3 +9,4 @@ RewriteEngine On
 RewriteRule ^secretary(?:/.*)?$ public/index.php [L,QSA]
 RewriteRule ^admin(?:/.*)?$ public/index.php [L,QSA]
 RewriteRule ^location/select$ public/index.php [L,QSA]
+RewriteRule ^doctor(?:/.*)?$ public/index.php [L,QSA]

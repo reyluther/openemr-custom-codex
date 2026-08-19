@@ -73,10 +73,10 @@ final class QueueEntryRepository
         });
     }
 
-    public function transition(int $queueId, string $fromState, string $toState, int $expectedVersion, int $actorUserId, string $actorType, ?string $reason = null): void
+    public function transition(int $queueId, string $fromState, string $toState, int $expectedVersion, int $actorUserId, string $actorType, ?string $reason = null, ?array $metadata = null): void
     {
-        Transaction::run($this->database, function () use ($queueId, $fromState, $toState, $expectedVersion, $actorUserId, $actorType, $reason): void {
-            $this->transitionLocked($queueId, $fromState, $toState, $expectedVersion, $actorUserId, $actorType, $reason);
+        Transaction::run($this->database, function () use ($queueId, $fromState, $toState, $expectedVersion, $actorUserId, $actorType, $reason, $metadata): void {
+            $this->transitionLocked($queueId, $fromState, $toState, $expectedVersion, $actorUserId, $actorType, $reason, $metadata);
         });
     }
 
@@ -96,7 +96,7 @@ final class QueueEntryRepository
     }
 
     /** @return array<string, mixed> */
-    public function transitionLocked(int $queueId, string $fromState, string $toState, int $expectedVersion, int $actorUserId, string $actorType, ?string $reason = null): array
+    public function transitionLocked(int $queueId, string $fromState, string $toState, int $expectedVersion, int $actorUserId, string $actorType, ?string $reason = null, ?array $metadata = null): array
     {
         $this->lockAndValidate($queueId, $fromState, $expectedVersion);
         try {
@@ -157,7 +157,7 @@ final class QueueEntryRepository
             throw new StaleVersionException();
         }
 
-        $this->events->append($queueId, $fromState, $toState, 'state_transition', $actorType, $actorUserId, $reason);
+        $this->events->append($queueId, $fromState, $toState, 'state_transition', $actorType, $actorUserId, $reason, $metadata);
         return $this->find($queueId) ?? throw new ConflictException('The queue entry could not be reloaded.');
     }
 
@@ -197,6 +197,14 @@ final class QueueEntryRepository
              ORDER BY enqueued_at, id
              FOR UPDATE",
             [$providerId, $locationId]
+        );
+    }
+
+    public function currentCalledForUpdate(int $providerId, int $locationId): ?array
+    {
+        return $this->database->fetchOne(
+            "SELECT * FROM qsystem3_queue_entries WHERE provider_id = ? AND location_id = ?
+             AND active = 1 AND state = 'called' LIMIT 1 FOR UPDATE", [$providerId, $locationId]
         );
     }
 }
