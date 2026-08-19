@@ -34,11 +34,12 @@ final class LocationAdministrationTest extends TestCase
 
     public function testFutureLocationCanBeCreatedFromValidatedInputWithoutSourceChange(): void
     {
-        $db = new FakeDatabaseAdapter(); $db->oneResults = [['id' => 9, 'location_code' => 'future-clinic']];
-        self::assertSame(9, $this->service($db)->createLocation('future-clinic', 'Future Clinic', 'New site', 30, 'ryan'));
+        $db = new FakeDatabaseAdapter(); $db->oneResults = [['id' => 12, 'name' => 'Future Clinic'], ['id' => 9, 'location_code' => 'future-clinic']];
+        self::assertSame(9, $this->service($db)->createLocation(12, 'future-clinic', 'New site', 30, 'ryan'));
         self::assertSame(1, $db->commits);
-        self::assertSame(['future-clinic', 'Future Clinic', 'New site', 'clinic', 30], $db->queries[0]['parameters']);
-        self::assertStringContainsString('qsystem3_admin_audit', $db->queries[2]['sql']);
+        self::assertSame([12], $db->queries[0]['parameters']);
+        self::assertSame([12, 'future-clinic', 'Future Clinic', 'New site', 'clinic', 30], $db->queries[1]['parameters']);
+        self::assertStringContainsString('qsystem3_admin_audit', $db->queries[3]['sql']);
     }
 
     public function testDeactivationRecordsResponsibleAdministratorAndAuditInOneTransaction(): void

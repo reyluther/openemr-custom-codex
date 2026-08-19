@@ -63,6 +63,14 @@ audits. Administrators with `qsystem3/access` plus `qsystem3/audit` use
 assignment at the selected clinic. See `docs/location-assignments.md` for the
 selection, reassignment, and future staff/location procedures.
 
+Migration 006 binds every qsystem3 clinic to one canonical OpenEMR `facility.id`.
+Facility-specific entry points use the stable location code, for example
+`/qsystem3/dvmc-bone-joints/`, `/qsystem3/dvmc-bone-joints/doctor`, and
+`/qsystem3/dvmc-bone-joints/secretary`. The same controllers serve every
+facility. Provider and secretary assignments remain many-to-many, and every
+staff request revalidates the requested facility assignment. New facilities are
+created in OpenEMR first and can then be enabled in qsystem3 administration.
+
 ## Phase 3C doctor routes
 
 Provider pages are `/qsystem3/doctor`, `/qsystem3/doctor/queue`, and

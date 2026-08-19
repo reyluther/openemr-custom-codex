@@ -12,18 +12,28 @@ final class LocationRepository
     {
     }
 
-    public function create(string $code, string $name, string $workflowType = 'clinic', ?string $description = null, int $displayOrder = 100): int
+    public function create(int $facilityId, string $code, string $name, string $workflowType = 'clinic', ?string $description = null, int $displayOrder = 100): int
     {
         $this->database->execute(
-            'INSERT INTO qsystem3_locations (location_code, display_name, description, workflow_type, display_order, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, NOW(6), NOW(6))',
-            [$code, $name, $description, $workflowType, $displayOrder]
+            'INSERT INTO qsystem3_locations (openemr_facility_id, location_code, display_name, description, workflow_type, display_order, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, NOW(6), NOW(6))',
+            [$facilityId, $code, $name, $description, $workflowType, $displayOrder]
         );
         $created = $this->findByCode($code);
         if ($created === null) {
             throw new \RuntimeException('Created location could not be resolved.');
         }
         return (int)$created['id'];
+    }
+
+    public function openEmrFacility(int $facilityId): ?array
+    {
+        return $this->database->fetchOne('SELECT id, name FROM facility WHERE id = ? AND service_location = 1 LIMIT 1', [$facilityId]);
+    }
+
+    public function availableOpenEmrFacilities(): array
+    {
+        return $this->database->fetchAll('SELECT f.id, f.name FROM facility f LEFT JOIN qsystem3_locations l ON l.openemr_facility_id=f.id WHERE f.service_location=1 AND l.id IS NULL ORDER BY f.name,f.id');
     }
 
     /** @return array<string, mixed>|null */

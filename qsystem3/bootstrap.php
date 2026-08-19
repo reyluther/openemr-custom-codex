@@ -9,6 +9,7 @@ declare(strict_types=1);
  * connection. qsystem3 never stores database credentials.
  */
 $ignoreAuth = false;
+$sessionAllowWrite = true;
 // Phase 1 is intentionally bound to the approved active site.
 $_GET['site'] = 'default';
 

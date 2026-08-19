@@ -4,18 +4,17 @@ declare(strict_types=1);
 
 namespace QSystem3\Security;
 
-use OpenEMR\Common\Csrf\CsrfUtils;
-
 final class Csrf
 {
     private const FORM_ID = 'qsystem3';
+    private const SESSION_KEY = 'qsystem3_csrf_private_key';
 
     public static function token(): string
     {
-        if (empty($_SESSION['csrf_private_key'])) {
-            $_SESSION['csrf_private_key'] = random_bytes(32);
+        if (empty($_SESSION[self::SESSION_KEY])) {
+            $_SESSION[self::SESSION_KEY] = random_bytes(32);
         }
-        return (string)CsrfUtils::collectCsrfToken(self::FORM_ID);
+        return substr(hash_hmac('sha256', self::FORM_ID, $_SESSION[self::SESSION_KEY]), 0, 40);
     }
 
     public static function field(): string
@@ -25,9 +24,9 @@ final class Csrf
 
     public static function verify(array $input): bool
     {
-        if (empty($_SESSION['csrf_private_key'])) {
+        if (empty($_SESSION[self::SESSION_KEY]) || !isset($input['csrf_token_form'])) {
             return false;
         }
-        return isset($input['csrf_token_form']) && CsrfUtils::verifyCsrfToken((string)$input['csrf_token_form'], self::FORM_ID);
+        return hash_equals(self::token(), (string)$input['csrf_token_form']);
     }
 }

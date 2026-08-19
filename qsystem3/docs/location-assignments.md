@@ -1,5 +1,14 @@
 # Clinic locations and staff assignments
 
+Each qsystem3 location maps uniquely to an active OpenEMR service facility by
+`openemr_facility_id`. OpenEMR owns the facility identity; qsystem3 owns queue
+configuration and role assignments. There is intentionally no foreign key into
+the OpenEMR-owned `facility` table, so runtime validation fails closed if a
+mapped facility is removed or ceases to be a service location.
+
+Providers and secretaries may each have active assignments at multiple
+facilities, and each facility may have multiple providers and secretaries.
+
 OpenEMR ACLs define **what** staff may do. Active `qsystem3_user_locations` rows define **where** they may do it. Both checks are required on every request; deactivation therefore takes effect on the next request.
 
 ## Location administration

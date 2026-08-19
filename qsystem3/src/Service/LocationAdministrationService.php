@@ -20,16 +20,17 @@ final class LocationAdministrationService
         private readonly OpenEmrStaffEligibility $eligibility,
     ) {}
 
-    public function createLocation(string $code, string $name, ?string $description, int $order, string $actor): int
+    public function createLocation(int $facilityId, string $code, ?string $description, int $order, string $actor): int
     {
         $code = strtolower(trim($code));
-        $name = trim($name);
-        if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $code) || strlen($code) > 64 || $name === '' || mb_strlen($name) > 150 || $order < 0 || $order > 100000) {
+        $facility = $this->locations->openEmrFacility($facilityId);
+        $name = trim((string)($facility['name'] ?? ''));
+        if ($facilityId < 1 || $facility === null || !preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $code) || strlen($code) > 64 || $name === '' || mb_strlen($name) > 150 || $order < 0 || $order > 100000) {
             throw new \InvalidArgumentException('Invalid location details.');
         }
-        return Transaction::run($this->database, function () use ($code, $name, $description, $order, $actor): int {
-            $id = $this->locations->create($code, $name, 'clinic', $this->description($description), $order);
-            $this->audit->append($actor, 'location_created', 'location', $id, $id, ['location_code' => $code, 'active' => true]);
+        return Transaction::run($this->database, function () use ($facilityId, $code, $name, $description, $order, $actor): int {
+            $id = $this->locations->create($facilityId, $code, $name, 'clinic', $this->description($description), $order);
+            $this->audit->append($actor, 'location_created', 'location', $id, $id, ['location_code' => $code, 'openemr_facility_id' => $facilityId, 'active' => true]);
             return $id;
         });
     }

@@ -28,19 +28,19 @@ $assignments = new UserLocationRepository($database);
 $eligibility = new OpenEmrStaffEligibility($database);
 $service = new LocationAdministrationService($database, $locations, $assignments, new AdminAuditRepository($database), $eligibility);
 $wantedLocations = [
-    'dvmc-bone-joints' => 'DVMC Bone and Joints Clinic',
-    'san-mateo-multicare' => 'San Mateo Multicare',
+    'dvmc-bone-joints' => [3, 'DVMCi Bone and Joint Clinic'],
+    'santiago-medical-city' => [4, 'Santiago Medical City'],
 ];
 $wantedAssignments = [
-    ['ryan', 'provider', 'dvmc-bone-joints'], ['ryan', 'provider', 'san-mateo-multicare'],
-    ['jop', 'provider', 'dvmc-bone-joints'], ['jop', 'provider', 'san-mateo-multicare'],
+    ['ryan', 'provider', 'dvmc-bone-joints'], ['ryan', 'provider', 'santiago-medical-city'],
+    ['jop', 'provider', 'dvmc-bone-joints'], ['jop', 'provider', 'santiago-medical-city'],
     ['jona', 'secretary', 'dvmc-bone-joints'],
 ];
 
 try {
     $plan = [];
     $resolved = [];
-    foreach ($wantedLocations as $code => $name) {
+    foreach ($wantedLocations as $code => [$facilityId, $name]) {
         $row = $locations->findByCode($code);
         if ($row !== null && ((string)$row['display_name'] !== $name || (string)$row['workflow_type'] !== 'clinic')) {
             throw new RuntimeException("Location identity conflict: {$code}");
@@ -57,9 +57,9 @@ try {
     }
     fwrite(STDOUT, $plan === [] ? "No changes; initial setup already matches.\n" : "Plan:\n- " . implode("\n- ", $plan) . "\n");
     if ($mode === '--dry-run') { fwrite(STDOUT, "Dry run complete; no writes performed.\n"); exit(0); }
-    foreach ($wantedLocations as $code => $name) {
+    foreach ($wantedLocations as $code => [$facilityId, $name]) {
         if ($resolved[$code] === null) {
-            $service->createLocation($code, $name, null, $code === 'dvmc-bone-joints' ? 10 : 20, 'ryan');
+            $service->createLocation($facilityId, $code, null, $code === 'dvmc-bone-joints' ? 10 : 20, 'ryan');
             $resolved[$code] = $locations->findByCode($code);
             fwrite(STDOUT, "Created location {$code}.\n");
         }

@@ -77,7 +77,7 @@ final class QueueWorkflowIntegrationTest extends TestCase
         self::$database->execute('DELETE FROM qsystem3_scheduler_state');
         self::$database->execute('DELETE FROM qsystem3_pending_patients');
         self::$database->execute('DELETE FROM qsystem3_locations');
-        self::$locationId = self::$locations->create('clinic-a', 'Synthetic Clinic A', 'provider_queue');
+        self::$locationId = self::$locations->create(9001, 'clinic-a', 'Synthetic Clinic A', 'provider_queue');
     }
 
     public function testActiveDuplicateAndHistoricalReuse(): void
@@ -95,7 +95,7 @@ final class QueueWorkflowIntegrationTest extends TestCase
 
     public function testOtherProviderLocationEntryIsAllowedAndDetectable(): void
     {
-        $secondLocation = self::$locations->create('clinic-b', 'Synthetic Clinic B', 'provider_queue');
+        $secondLocation = self::$locations->create(9002, 'clinic-b', 'Synthetic Clinic B', 'provider_queue');
         self::$workflow->checkIn($this->entry(1002, 2001, self::$locationId));
         self::$workflow->checkIn($this->entry(1002, 2002, $secondLocation));
 
@@ -229,7 +229,7 @@ final class QueueWorkflowIntegrationTest extends TestCase
     {
         $first = self::$workflow->checkIn($this->entry(1009, 2001, self::$locationId, PriorityClass::REGULAR));
         $second = self::$workflow->checkIn($this->entry(1010, 2001, self::$locationId, PriorityClass::SENIOR));
-        $otherLocation = self::$locations->create('clinic-c', 'Synthetic Clinic C', 'provider_queue');
+        $otherLocation = self::$locations->create(9003, 'clinic-c', 'Synthetic Clinic C', 'provider_queue');
         self::$workflow->checkIn($this->entry(1011, 2001, $otherLocation));
 
         $called = self::$scheduler->callNext(2001, self::$locationId, 9001, new DateTimeImmutable('2026-08-19 12:00:00'), PriorityClass::DEFAULT_WEIGHTS, 999999);

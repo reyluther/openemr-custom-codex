@@ -50,6 +50,25 @@ $queues = new SecretaryQueueRepository($database);
 $locations = new LocationRepository($database);
 $assignments = new UserLocationRepository($database);
 $locationContext = new LocationContext($assignments);
+$facilityRoute = null;
+if (preg_match('#^/qsystem3/([a-z0-9-]+)/(doctor|secretary)(/.*)?$#', $request->path, $matches)) {
+    $facilityRoute = $locations->findByCode($matches[1]);
+    $role = $matches[2] === 'doctor' ? 'provider' : 'secretary';
+    $username = trim((string)($_SESSION['authUser'] ?? ''));
+    if ($facilityRoute === null || $username === '') {
+        Response::text('Facility route is not authorized.', 403)->send();
+        exit;
+    }
+    try {
+        $locationContext->select($username, $role, (int)$facilityRoute['id']);
+    } catch (Throwable) {
+        Response::text('Facility route is not authorized.', 403)->send();
+        exit;
+    }
+    $suffix = $matches[3] ?? '';
+    $base = $matches[2] === 'doctor' ? '/qsystem3/doctor' : '/qsystem3/secretary';
+    $request = new Request($request->method, $base . $suffix, $request->query, $request->post);
+}
 $eligibility = new OpenEmrStaffEligibility($database);
 $view = new SecretaryView();
 $secretary = new SecretaryController(

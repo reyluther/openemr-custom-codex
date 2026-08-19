@@ -7,6 +7,8 @@ RedirectMatch 404 ^/qsystem3/tools(/|$)
 RedirectMatch 404 ^/qsystem3/(bootstrap\.php|.*\.(md|sql|bak))$
 
 RewriteEngine On
+RewriteRule ^[a-z0-9-]+(?:/(?:language|checkin(?:/.*)?|register(?:/.*)?|confirmation|start-over)?)?$ public/patient.php [L,QSA]
+RewriteRule ^[a-z0-9-]+/(?:secretary|doctor)(?:/.*)?$ public/index.php [L,QSA]
 RewriteRule ^(?:language|checkin(?:/.*)?|register(?:/.*)?|confirmation|start-over)$ public/patient.php [L,QSA]
 RewriteRule ^secretary(?:/.*)?$ public/index.php [L,QSA]
 RewriteRule ^admin(?:/.*)?$ public/index.php [L,QSA]

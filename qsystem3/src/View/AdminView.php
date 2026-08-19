@@ -9,17 +9,17 @@ use QSystem3\Security\Escaper;
 
 final class AdminView
 {
-    public function index(array $locations, array $assignments, array $providers, array $secretaries): string
+    public function index(array $locations, array $assignments, array $providers, array $secretaries, array $facilities): string
     {
         $token = Csrf::field();
         $locationOptions = $this->options($locations, 'id', 'display_name');
         $content = '<section class="page-heading"><div><p class="eyebrow">Administrator</p><h1>Clinic locations and staff</h1><p>Assignments are effective on the next request and history is retained.</p></div></section>';
         $content .= '<section class="panel"><h2>Add clinic location</h2><form method="post" action="/qsystem3/admin/locations/create" class="filter-grid">' . $token .
-            '<label>Stable code<input name="code" required maxlength="64" pattern="[a-z0-9]+(?:-[a-z0-9]+)*"></label><label>Display name<input name="name" required maxlength="150"></label>' .
+            '<label>OpenEMR facility<select name="openemr_facility_id" required>'.$this->options($facilities,'id','name').'</select></label><label>Stable URL code<input name="code" required maxlength="64" pattern="[a-z0-9]+(?:-[a-z0-9]+)*"></label>' .
             '<label>Description<input name="description" maxlength="500"></label><label>Display order<input type="number" name="display_order" min="0" max="100000" value="100"></label><button type="submit">Add location</button></form></section>';
         $content .= '<section class="panel"><h2>Locations</h2><div class="table-wrap"><table><thead><tr><th>Code</th><th>Editable settings</th></tr></thead><tbody>';
         foreach ($locations as $row) {
-            $content .= '<tr><td><strong>' . Escaper::html($row['location_code']) . '</strong><br>' . ((int)$row['active'] === 1 ? 'Active' : 'Inactive') . '</td><td><form method="post" action="/qsystem3/admin/locations/update" class="filter-grid">' . $token .
+            $content .= '<tr><td><strong>' . Escaper::html($row['location_code']) . '</strong><br>OpenEMR facility #' . (int)$row['openemr_facility_id'] . '<br>' . ((int)$row['active'] === 1 ? 'Active' : 'Inactive') . '</td><td><form method="post" action="/qsystem3/admin/locations/update" class="filter-grid">' . $token .
                 '<input type="hidden" name="id" value="' . (int)$row['id'] . '"><input type="hidden" name="version" value="' . (int)$row['version'] . '">' .
                 '<label>Name<input name="name" required maxlength="150" value="' . Escaper::attribute($row['display_name']) . '"></label><label>Description<input name="description" maxlength="500" value="' . Escaper::attribute($row['description'] ?? '') . '"></label>' .
                 '<label>Order<input type="number" name="display_order" min="0" max="100000" value="' . (int)$row['display_order'] . '"></label><label><input type="checkbox" name="active" value="1"' . ((int)$row['active'] === 1 ? ' checked' : '') . '> Active</label><button type="submit">Save</button></form></td></tr>';

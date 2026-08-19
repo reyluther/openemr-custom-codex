@@ -25,13 +25,13 @@ final class AdminController
     {
         if ($denied = $this->authorize($request, 'GET')) { return $denied; }
         return Response::html($this->view->index($this->locations->all(), $this->assignments->allWithLocations(),
-            $this->eligibility->eligible(AssignmentRole::PROVIDER), $this->eligibility->eligible(AssignmentRole::SECRETARY)));
+            $this->eligibility->eligible(AssignmentRole::PROVIDER), $this->eligibility->eligible(AssignmentRole::SECRETARY), $this->locations->availableOpenEmrFacilities()));
     }
 
     public function createLocation(Request $request): Response
     {
         if ($denied = $this->authorize($request, 'POST')) { return $denied; }
-        try { $this->service->createLocation((string)($request->post['code'] ?? ''), (string)($request->post['name'] ?? ''),
+        try { $this->service->createLocation((int)($request->post['openemr_facility_id'] ?? 0), (string)($request->post['code'] ?? ''),
             $request->post['description'] ?? null, (int)($request->post['display_order'] ?? 100), $this->actor()); return Response::redirect('/qsystem3/admin/locations'); }
         catch (\Throwable $e) { return Response::text($this->safeError($e), 409); }
     }
