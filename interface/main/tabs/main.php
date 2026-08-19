@@ -26,11 +26,20 @@ use OpenEMR\Common\Acl\AclMain;
 use OpenEMR\Common\Csrf\CsrfUtils;
 use OpenEMR\Core\Header;
 use OpenEMR\Events\Main\Tabs\RenderEvent;
+use OpenEMR\Gacl\Gacl;
 use OpenEMR\Services\LogoService;
 use Symfony\Component\Filesystem\Path;
 
 $logoService = new LogoService();
 $menuLogo = $logoService->getLogo('core/menu/primary/');
+$showQsystemDoctor = false;
+try {
+    $qsystemGacl = new Gacl();
+    $showQsystemDoctor = $qsystemGacl->acl_check('qsystem3', 'access', 'users', (string)($_SESSION['authUser'] ?? '')) === true
+        && $qsystemGacl->acl_check('qsystem3', 'provider_queue', 'users', (string)($_SESSION['authUser'] ?? '')) === true;
+} catch (Throwable) {
+    $showQsystemDoctor = false;
+}
 
 // Ensure token_main matches so this script can not be run by itself
 //  If do not match, then destroy the session and go back to login screen

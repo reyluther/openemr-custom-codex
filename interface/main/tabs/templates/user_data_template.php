@@ -18,6 +18,13 @@
 
 <script type="text/html" id="user-data-template">
     <!-- ko with: user -->
+        <?php if ($showQsystemDoctor) : ?>
+            <div class="appMenu ml-3">
+                <a class="btn btn-primary" href="<?php echo attr($GLOBALS['webroot'] . '/qsystem3/doctor'); ?>" target="_blank" rel="noopener" title="<?php echo xla('Open QSystem doctor queue in a new tab'); ?>">
+                    <i class="fa fa-list-ol" aria-hidden="true"></i>&nbsp;<?php echo xlt('QSystem'); ?>
+                </a>
+            </div>
+        <?php endif; ?>
         <div id="username" class="appMenu ml-3">
                 <div class='menuLabel dropdown' id="username" title="<?php echo xla('Current user') ?>" role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                     <span class="fa-stack">
