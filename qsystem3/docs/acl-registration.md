@@ -34,9 +34,12 @@ run against a database that has not been checkpointed.
 - `qsystem3/secretary`: the approved secretary group only.
 - `qsystem3/audit`: designated supervisors/auditors only.
 
-The initial approved doctor assignments are `ryan` and `jop`. The tool makes no
-secretary assignment and never assigns `dvmcradio`. Future secretary accounts are
-created in the OpenEMR UI and assigned administratively after they exist.
+The initial approved doctor assignments are `ryan` and `jop`. The confirmed
+secretary account is `jona` (Jonalyn Borromeo), an active non-provider account
+with calendar access disabled. The tool ensures `jona` belongs to QSystem
+Secretaries and never assigns `dvmcradio`. Future secretaries should normally
+receive separate individual accounts created in the OpenEMR UI and then be added
+administratively to QSystem Secretaries.
 
 Provider-queue authorization is necessary but not sufficient: controller and
 service methods must also compare the requested provider ID with the authenticated

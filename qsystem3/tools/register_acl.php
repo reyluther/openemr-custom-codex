@@ -40,7 +40,7 @@ $groups = [
 ];
 $assignments = [
     'qsystem_doctors' => ['ryan', 'jop'],
-    'qsystem_secretaries' => [],
+    'qsystem_secretaries' => ['jona'],
     'qsystem_auditors' => ['ryan'],
 ];
 $permissions = [
@@ -295,5 +295,5 @@ foreach ($assignments as $groupValue => $usernames) {
     }
 }
 
-fwrite(STDOUT, "Registration completed. No secretary account was assumed or assigned; dvmcradio was not assigned.\n");
+fwrite(STDOUT, "Registration completed. Approved secretary jona was ensured; dvmcradio was not assigned.\n");
 exit(EXIT_OK);
