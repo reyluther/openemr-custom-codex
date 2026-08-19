@@ -11,8 +11,12 @@ use QSystem3\Security\Escaper;
 
 final class StaffHomeController
 {
-    public function __construct(private readonly AuthorizationInterface $authorization)
+    /** @var callable(): int|null */
+    private $activeLocationCounter;
+
+    public function __construct(private readonly AuthorizationInterface $authorization, ?callable $activeLocationCounter = null)
     {
+        $this->activeLocationCounter = $activeLocationCounter;
     }
 
     public function index(Request $request): Response
@@ -22,10 +26,14 @@ final class StaffHomeController
         }
 
         $username = Escaper::html((string)($_SESSION['authUser'] ?? 'staff'));
+        $administrativeMessage = '';
+        if ($this->authorization->canViewAuditHistory() && $this->activeLocationCounter !== null && ($this->activeLocationCounter)() === 0) {
+            $administrativeMessage = '<p><strong>No active clinic location configured.</strong> Location setup is required before queue operations begin.</p>';
+        }
         return Response::html(
             '<!doctype html><html><head><meta charset="utf-8"><title>qsystem3</title></head>' .
             '<body><h1>qsystem3 foundation</h1><p>Authenticated OpenEMR user: ' . $username . '</p>' .
-            '<p>Phase 1 contains the domain, security, migration, and test foundation.</p></body></html>'
+            $administrativeMessage . '<p><a href="/qsystem3/secretary">Secretary workspace</a></p></body></html>'
         );
     }
 }

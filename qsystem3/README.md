@@ -32,6 +32,28 @@ requires an active authenticated user. Deployment tooling is CLI-only:
 manifest plus explicit destructive confirmation. These tools are not application
 entry points and must remain blocked over HTTP.
 
+## Phase 3A secretary routes
+
+All secretary routes are authenticated, GET-only, and require both
+`qsystem3/access` and `qsystem3/secretary`:
+
+- `/qsystem3/secretary` — dashboard and operational totals.
+- `/qsystem3/secretary/queues` — bounded provider/location queue overview.
+- `/qsystem3/secretary/pending` — bounded pending-registration overview.
+- `/qsystem3/secretary/patients` — constrained, read-only OpenEMR patient search.
+- `/qsystem3/secretary/patient-summary?pid={positive integer}` — audited,
+  restricted read-only summary.
+
+Apache rewrites only the `/qsystem3/secretary` route family to the qsystem3 front
+controller. Internal source, migration, test, configuration, and tool paths remain
+blocked. Phase 3A exposes no state-changing route and does not provide public
+registration, check-in, or provider actions.
+
+Migration `002_qsystem3_patient_access_audit.sql` adds the append-only patient
+search/summary access audit. Search events contain only aggregate counts; summary
+events contain the PID and whether qsystem3 queue context existed. Neither event
+stores the search text or displayed patient/clinical content.
+
 Patient-facing pages must use a separate public route/controller policy. They must not call staff bootstrap authorization accidentally. Patient-facing language codes are `en`, `fil`, and `ilo`; the selected language must be stored in the patient session and the pending/queue record.
 
 Every staff state-changing request must be a POST with an OpenEMR CSRF token, authenticated ACL authorization, validated stable action identifiers, prepared SQL, and an atomic transaction. Destructive GET actions are prohibited.

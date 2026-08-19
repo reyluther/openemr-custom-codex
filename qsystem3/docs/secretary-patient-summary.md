@@ -20,6 +20,28 @@ access merely to reuse OpenEMR chart screens.
 
 Detailed billing information is excluded from the initial interface.
 
+## Phase 3A implementation decision
+
+Phase 3A includes identity/demographics, limited contact and address verification,
+assigned provider, current qsystem3 queue context, lab/X-ray workflow state from
+qsystem3, and recent qsystem3 queue history.
+
+The following clinical categories are deliberately omitted for now:
+
+- Encounter dates and provider names: encounters can carry sensitivity values,
+  but there is no single verified secretary-safe projection across encounter and
+  form-level sensitivity rules.
+- Laboratory summaries: the installed workflows do not expose one consistently
+  verified finalized-result rule suitable for this restricted role.
+- Radiology reports: finalized state and document sensitivity vary by source and
+  module.
+- Active medications: an `active` prescription flag does not establish chart
+  sensitivity clearance for this role.
+- Documents/downloads: safe listing requires per-document category and sensitivity
+  checks plus a restricted download controller, which is outside Phase 3A.
+
+No category should be enabled merely because its underlying table can be queried.
+
 ## Mandatory protections
 
 - Enforce both `qsystem3/access` and `qsystem3/secretary` on the server.
@@ -34,6 +56,10 @@ Detailed billing information is excluded from the initial interface.
 - Escape every displayed value and fail closed when authorization or sensitivity
   status cannot be determined.
 - Keep all mutations on separate routes that are unavailable to secretaries.
+
+Patient searches are recorded as aggregate audit events without query text.
+Patient-summary views must successfully append an audit event before any summary
+HTML is returned. Audit failure therefore fails the response closed.
 
 ## Future extension points
 

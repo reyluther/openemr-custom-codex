@@ -1,0 +1,47 @@
+<?php
+
+declare(strict_types=1);
+
+namespace QSystem3\Tests\Unit;
+
+use PHPUnit\Framework\TestCase;
+use QSystem3\Repository\SecretaryQueueRepository;
+use QSystem3\Tests\Support\FakeDatabaseAdapter;
+use QSystem3\View\SecretaryView;
+
+final class SecretaryQueueRepositoryTest extends TestCase
+{
+    public function testProviderLocationStateFiltersArePreparedAndResultsBounded(): void
+    {
+        $db = new FakeDatabaseAdapter();
+        $db->allResults[] = [];
+        (new SecretaryQueueRepository($db))->queueRows([
+            'provider' => '5', 'location' => '2', 'state' => 'waiting', 'priority' => 'senior', 'page' => '3',
+        ]);
+        self::assertSame([5, 2, 'waiting', 'senior'], $db->queries[0]['parameters']);
+        self::assertStringContainsString('LIMIT 50 OFFSET 100', $db->queries[0]['sql']);
+        self::assertStringNotContainsString('DELETE', strtoupper($db->queries[0]['sql']));
+    }
+
+    public function testEmptyDatabaseCountsAndRowsAreSafe(): void
+    {
+        $db = new FakeDatabaseAdapter();
+        $db->oneResults = [null, ['total' => 0]];
+        $db->allResults[] = [];
+        $repository = new SecretaryQueueRepository($db);
+        self::assertSame(0, $repository->counts()['waiting']);
+        self::assertSame([], $repository->queueRows([]));
+    }
+
+    public function testSeniorAndLabReturnIndicatorsRender(): void
+    {
+        $html = (new SecretaryView())->queues([[
+            'patient_pid' => 1, 'display_name_snapshot' => 'Test Patient', 'date_of_birth_snapshot' => '1950-01-01',
+            'senior_snapshot' => 1, 'state' => 'lab_xray_returned', 'priority_class' => 'lab_xray_returned',
+            'enqueued_at' => '2026-08-19 08:00:00', 'lab_returned_at' => '2026-08-19 09:00:00',
+            'provider_fname' => 'Test', 'provider_lname' => 'Doctor', 'location_name' => 'Test Location', 'waiting_minutes' => 60,
+        ]], [['id' => 1, 'display_name' => 'Test Location']], [], []);
+        self::assertStringContainsString('Senior', $html);
+        self::assertStringContainsString('Returned', $html);
+    }
+}
