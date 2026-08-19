@@ -1,7 +1,8 @@
 <?php
-declare(strict_types=1);namespace QSystem3\Tests\Unit;use PHPUnit\Framework\TestCase;use QSystem3\PublicFlow\Translator;
+declare(strict_types=1);namespace QSystem3\Tests\Unit;use PHPUnit\Framework\TestCase;use QSystem3\PublicFlow\Translator;use QSystem3\View\PatientView;
 final class PatientTranslationTest extends TestCase
 {
  public function testAllLanguagesHaveExactlyEnglishKeysAndNoExecutableHtml():void{$en=(new Translator('en'))->all();foreach(Translator::LANGUAGES as$l){$m=(new Translator($l))->all();self::assertSame(array_keys($en),array_keys($m));foreach($m as$v)self::assertDoesNotMatchRegularExpression('/<[^>]+>|javascript:/i',$v);}}
  public function testUnknownLanguageFallsBackToEnglish():void{self::assertSame('English',(new Translator('unknown'))->get('english'));}
+ public function testExistingPatientPageDoesNotAcceptProviderChoice():void{$_SESSION['qsystem3_csrf_private_key']=str_repeat('q',32);$html=(new PatientView())->existing(new Translator('en'));self::assertStringContainsString('name="patient_id"',$html);self::assertStringNotContainsString('name="choice"',$html);unset($_SESSION['qsystem3_csrf_private_key']);}
 }

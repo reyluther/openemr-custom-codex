@@ -3,7 +3,7 @@
 Use no real patient during automated testing. For a controlled manual test, obtain explicit approval and use an authorized test record under clinic policy.
 
 1. Open `/qsystem3/` without a staff login and test English, Filipino, and Ilocano; verify Change Language, validation, review, confirmation, and Start Over retain or clear state correctly.
-2. At each clinic, select Ryan and Jop and verify inactive or unassigned combinations are unavailable and rejected if tampered.
+2. Confirm the post-language page offers Existing patient and New patient. Existing patient must not show a provider selector; its OpenEMR `patient_data.providerID` must be active and assigned at the kiosk facility. New registration retains the facility-scoped provider choice pending a separate default-assignment policy.
 3. Identify an approved test patient using public ID, exact DOB, and middle name/no-middle-name. Verify incorrect combinations always produce the same generic response.
 4. Confirm normal check-in creates one waiting row/event, age 60 is senior, age 59 is regular, and duplicate submission does not create another active row.
 5. For an approved disposable workflow entry in `awaiting_lab_xray`, confirm the same queue ID returns with elevated priority; a repeated submission fails safely. Do not create this fixture in LAB automatically.

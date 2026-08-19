@@ -11,9 +11,9 @@ use QSystem3\Service\QueueWorkflowService;
 final class PublicIntakeService
 {
     public function __construct(private readonly DatabaseAdapterInterface$db,private readonly PublicIntakeRepository$intake,private readonly QueueEntryRepository$queues,private readonly QueueWorkflowService$workflow){}
-    public function identifyAndCheckIn(string$publicId,string$middle,bool$none,string$dob,int$location,int$provider,string$lang):string
+    public function identifyAndCheckIn(string$publicId,string$middle,bool$none,string$dob,string$locationCode,string$lang):string
     {
-        $this->choice($location,$provider);$row=$this->intake->identify(trim($publicId),$dob);$expected=$none?'':IntakeValidator::name($middle);$actual=$row?IntakeValidator::name((string)$row['mname']):'invalid-patient';
+        $row=$this->intake->identify(trim($publicId),$dob);$locationRow=$this->intake->locationByCode($locationCode);$location=(int)($locationRow['id']??0);$provider=(int)($row['providerID']??0);$this->choice($location,$provider);$expected=$none?'':IntakeValidator::name($middle);$actual=$row?IntakeValidator::name((string)$row['mname']):'invalid-patient';
         if($row===null||!hash_equals(hash('sha256',$actual),hash('sha256',$expected)))throw new \RuntimeException('generic_identification_error');
         $matches=$this->intake->awaiting((int)$row['pid'],$provider,$location);if(count($matches)>1)throw new \RuntimeException('generic_identification_error');if(count($matches)===1){$this->workflow->returnFromLabXray((int)$matches[0]['id'],(int)$matches[0]['version'],0,'patient_kiosk');return'lab_return_success';}
         $priority=PriorityClass::fromPatient((string)$row['DOB'],false,new DateTimeImmutable('today'));$this->workflow->checkIn(['patient_pid'=>(int)$row['pid'],'provider_id'=>$provider,'location_id'=>$location,'priority_class'=>$priority,'priority_weight'=>PriorityClass::DEFAULT_WEIGHTS[$priority],'senior_snapshot'=>$priority===PriorityClass::SENIOR?1:0,'language_code'=>$lang,'display_name_snapshot'=>trim($row['fname'].' '.$row['lname']),'date_of_birth_snapshot'=>$row['DOB'],'actor_type'=>'patient_kiosk']);return'checkin_success';

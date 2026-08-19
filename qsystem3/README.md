@@ -90,6 +90,12 @@ uses the deployed `pubpid` convention, exact DOB, and normalized exact middle
 name. Secretary approval uses OpenEMR `PatientService::insert()` and records a
 retryable `recovery_required` state before queue completion.
 
+After language selection, the kiosk separates existing-patient check-in from
+new-patient registration. Existing patients never select a provider in the
+browser: qsystem3 reads `patient_data.providerID` and verifies that the active
+provider is assigned to the kiosk facility. Missing, inactive, or cross-facility
+provider assignments fail with the same generic identification response.
+
 Patient-facing pages must use a separate public route/controller policy. They must not call staff bootstrap authorization accidentally. Patient-facing language codes are `en`, `fil`, and `ilo`; the selected language must be stored in the patient session and the pending/queue record.
 
 Every staff state-changing request must be a POST with an OpenEMR CSRF token, authenticated ACL authorization, validated stable action identifiers, prepared SQL, and an atomic transaction. Destructive GET actions are prohibited.
