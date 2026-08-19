@@ -9,6 +9,8 @@ use QSystem3\Domain\StorageException;
 
 final class AdodbDatabaseAdapter implements DatabaseAdapterInterface
 {
+    private int $lastInsertId = 0;
+
     public function __construct(private readonly object $connection)
     {
     }
@@ -65,6 +67,10 @@ final class AdodbDatabaseAdapter implements DatabaseAdapterInterface
                 }
                 throw new \RuntimeException('Database statement failed' . ($detail === '' ? '.' : ': ' . $detail));
             }
+            if (preg_match('/^\s*INSERT\b/i', $sql)) {
+                $id = method_exists($this->connection, 'GetOne') ? $this->connection->GetOne('SELECT LAST_INSERT_ID()') : $this->connection->Insert_ID();
+                $this->lastInsertId = (int)$id;
+            }
             return (int)$this->connection->Affected_Rows();
         } catch (\Throwable $exception) {
             throw StorageException::from($exception);
@@ -73,6 +79,6 @@ final class AdodbDatabaseAdapter implements DatabaseAdapterInterface
 
     public function lastInsertId(): int
     {
-        return (int)$this->connection->Insert_ID();
+        return $this->lastInsertId;
     }
 }

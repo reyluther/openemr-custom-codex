@@ -66,7 +66,15 @@ final class QueueEntryRepository
                 throw new ConflictException('The active queue entry could not be created.', 0, $exception);
             }
 
-            $id = $this->database->lastInsertId();
+            $created = $this->database->fetchOne(
+                'SELECT id FROM qsystem3_queue_entries
+                 WHERE active = 1 AND patient_pid = ? AND provider_id = ? AND location_id = ? FOR UPDATE',
+                $identity
+            );
+            if ($created === null || (int)$created['id'] < 1) {
+                throw new StorageException('The inserted queue entry could not be resolved.');
+            }
+            $id = (int)$created['id'];
             $this->events->append(
                 $id,
                 null,
