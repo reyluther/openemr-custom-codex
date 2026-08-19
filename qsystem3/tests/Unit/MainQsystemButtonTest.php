@@ -13,4 +13,10 @@ final class MainQsystemButtonTest extends TestCase
         self::assertStringContainsString('target="_blank"',$template);
         self::assertStringContainsString('rel="noopener"',$template);
     }
+
+    public function testDoctorRewritePrecedesGenericFacilityPatientRewrite():void
+    {
+        $rules=file_get_contents(dirname(__DIR__,2).'/.htaccess');
+        self::assertLessThan(strpos($rules,'RewriteRule ^[a-z0-9-]+(?:/'),strpos($rules,'RewriteRule ^doctor'));
+    }
 }
