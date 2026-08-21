@@ -129,11 +129,11 @@ final class QueueEntryRepository
                 break;
             case QueueState::NO_RESPONSE:
                 $set[] = 'callable = 0';
+                $set[] = 'call_attempt_count = call_attempt_count + 1';
                 break;
             case QueueState::WAITING:
                 $set[] = 'callable = 1';
                 if ($fromState === QueueState::NO_RESPONSE) {
-                    $set[] = 'call_attempt_count = call_attempt_count + 1';
                     $set[] = 'requeued_at = NOW(6)';
                 }
                 break;

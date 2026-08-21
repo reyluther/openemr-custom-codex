@@ -148,6 +148,7 @@ final class QueueWorkflowIntegrationTest extends TestCase
         $row = self::$queues->find($id);
         self::$workflow->noResponse($id, (int)$row['version'], 9001);
         $row = self::$queues->find($id);
+        self::assertSame(1, (int)$row['call_attempt_count']);
         self::$workflow->requeueAfterNoResponse($id, (int)$row['version'], 9001);
         $row = self::$queues->find($id);
         self::assertSame(1, (int)$row['call_attempt_count']);
