@@ -9,7 +9,9 @@ final class MainQsystemButtonTest extends TestCase
         $main=file_get_contents(dirname(__DIR__,3).'/interface/main/tabs/main.php');
         $template=file_get_contents(dirname(__DIR__,3).'/interface/main/tabs/templates/user_data_template.php');
         self::assertStringContainsString("acl_check('qsystem3', 'provider_queue'",$main);
-        self::assertStringContainsString("'/qsystem3/doctor'",$template);
+        self::assertStringContainsString("acl_check('qsystem3', 'secretary'",$main);
+        self::assertStringContainsString("'/qsystem3/' . rawurlencode(\$qsystemLocation['location_code']) . '/secretary'",$main);
+        self::assertStringContainsString('href="<?php echo attr($qsystemUrl); ?>"',$template);
         self::assertStringContainsString('target="_blank"',$template);
         self::assertStringContainsString('rel="noopener"',$template);
     }

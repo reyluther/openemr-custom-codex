@@ -32,13 +32,33 @@ use Symfony\Component\Filesystem\Path;
 
 $logoService = new LogoService();
 $menuLogo = $logoService->getLogo('core/menu/primary/');
-$showQsystemDoctor = false;
+$showQsystem = false;
+$qsystemUrl = '';
+$qsystemTitle = '';
 try {
     $qsystemGacl = new Gacl();
-    $showQsystemDoctor = $qsystemGacl->acl_check('qsystem3', 'access', 'users', (string)($_SESSION['authUser'] ?? '')) === true
-        && $qsystemGacl->acl_check('qsystem3', 'provider_queue', 'users', (string)($_SESSION['authUser'] ?? '')) === true;
+    $qsystemUsername = (string)($_SESSION['authUser'] ?? '');
+    $qsystemAccess = $qsystemGacl->acl_check('qsystem3', 'access', 'users', $qsystemUsername) === true;
+    if ($qsystemAccess && $qsystemGacl->acl_check('qsystem3', 'secretary', 'users', $qsystemUsername) === true) {
+        $qsystemLocation = sqlQuery(
+            "SELECT l.location_code FROM qsystem3_user_locations ul
+             JOIN qsystem3_locations l ON l.id = ul.location_id AND l.active = 1
+             WHERE ul.username = ? AND ul.assignment_role = 'secretary' AND ul.active = 1
+             ORDER BY l.display_order, l.id LIMIT 1",
+            [$qsystemUsername]
+        );
+        if (!empty($qsystemLocation['location_code'])) {
+            $qsystemUrl = $GLOBALS['webroot'] . '/qsystem3/' . rawurlencode($qsystemLocation['location_code']) . '/secretary';
+            $qsystemTitle = 'Open QSystem secretary page in a new tab';
+            $showQsystem = true;
+        }
+    } elseif ($qsystemAccess && $qsystemGacl->acl_check('qsystem3', 'provider_queue', 'users', $qsystemUsername) === true) {
+        $qsystemUrl = $GLOBALS['webroot'] . '/qsystem3/doctor';
+        $qsystemTitle = 'Open QSystem doctor queue in a new tab';
+        $showQsystem = true;
+    }
 } catch (Throwable) {
-    $showQsystemDoctor = false;
+    $showQsystem = false;
 }
 
 // Ensure token_main matches so this script can not be run by itself

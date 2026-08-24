@@ -18,9 +18,9 @@
 
 <script type="text/html" id="user-data-template">
     <!-- ko with: user -->
-        <?php if ($showQsystemDoctor) : ?>
+        <?php if ($showQsystem) : ?>
             <div class="appMenu ml-3">
-                <a class="btn btn-primary" href="<?php echo attr($GLOBALS['webroot'] . '/qsystem3/doctor'); ?>" target="_blank" rel="noopener" title="<?php echo xla('Open QSystem doctor queue in a new tab'); ?>">
+                <a class="btn btn-primary" href="<?php echo attr($qsystemUrl); ?>" target="_blank" rel="noopener" title="<?php echo xla($qsystemTitle); ?>">
                     <i class="fa fa-list-ol" aria-hidden="true"></i>&nbsp;<?php echo xlt('QSystem'); ?>
                 </a>
             </div>
