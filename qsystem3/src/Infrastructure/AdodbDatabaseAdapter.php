@@ -39,7 +39,7 @@ final class AdodbDatabaseAdapter implements DatabaseAdapterInterface
     public function fetchOne(string $sql, array $parameters = []): ?array
     {
         try {
-            $row = $this->connection->GetRow($sql, $parameters);
+            $row = $parameters === [] ? $this->connection->GetRow($sql) : $this->connection->GetRow($sql, $parameters);
             return is_array($row) && $row !== [] ? $row : null;
         } catch (\Throwable $exception) {
             throw StorageException::from($exception);
@@ -49,7 +49,7 @@ final class AdodbDatabaseAdapter implements DatabaseAdapterInterface
     public function fetchAll(string $sql, array $parameters = []): array
     {
         try {
-            $rows = $this->connection->GetArray($sql, $parameters);
+            $rows = $parameters === [] ? $this->connection->GetArray($sql) : $this->connection->GetArray($sql, $parameters);
             return is_array($rows) ? $rows : [];
         } catch (\Throwable $exception) {
             throw StorageException::from($exception);
@@ -59,7 +59,7 @@ final class AdodbDatabaseAdapter implements DatabaseAdapterInterface
     public function execute(string $sql, array $parameters = []): int
     {
         try {
-            $result = $this->connection->Execute($sql, $parameters);
+            $result = $parameters === [] ? $this->connection->Execute($sql) : $this->connection->Execute($sql, $parameters);
             if ($result === false) {
                 $detail = trim((string)($GLOBALS['last_mysql_error'] ?? ''));
                 if ($detail === '' && method_exists($this->connection, 'ErrorMsg')) {
