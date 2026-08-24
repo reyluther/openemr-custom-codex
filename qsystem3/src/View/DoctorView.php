@@ -10,20 +10,20 @@ use QSystem3\Security\Escaper;
 
 final class DoctorView
 {
-    public function dashboard(array $counts,?array $current,array $waiting,array $noResponse,array $lab,array $completed,array $asc,array $locations,array $selected):string
+    public function dashboard(array $counts,?array $current,array $waiting,array $noResponse,array $lab,array $completed,array $asc,array $locations,array $selected,bool $showAdmin=false):string
     {
         $cards=['Waiting'=>'waiting','Current'=>'called','No response'=>'no_response','Awaiting lab/X-ray'=>'awaiting_lab_xray','Lab/X-ray returned'=>'lab_xray_returned','Completed today'=>'completed_today','ASC transfers'=>'sent_to_asc'];$html='<section class="page-heading"><div><p class="eyebrow">Provider workspace</p><h1>Doctor queue</h1><p>Active clinic: <strong>'.Escaper::html($selected['display_name']).'</strong></p></div>'.$this->selector($locations,$selected).'</section>';
         $message=trim((string)($_GET['message']??''));if($message!=='')$html.='<div class="notice" role="status">'.Escaper::html($message).'</div>';
         $html.='<section class="metric-grid">';foreach($cards as $label=>$key)$html.='<article class="metric-card"><span>'.Escaper::html($label).'</span><strong>'.(int)($counts[$key]??0).'</strong></article>';$html.='</section>';
         $html.='<section class="panel current-patient"><div class="panel-heading"><h2>Current patient</h2><form method="post" action="/qsystem3/doctor/call-next">'.Csrf::field().'<button type="submit" class="primary-action">Call Next</button></form></div>'.($current?$this->patientCard($current,true):'<p class="empty-inline">No patient is currently called.</p>').'</section>';
         $html.=$this->table('Waiting queue',$waiting,true,true).$this->table('No response — review before requeueing',$noResponse,true).$this->table('Awaiting laboratory/X-ray',$lab,false).$this->table('Recently completed',$completed,false).$this->table('Recently sent to ASC',$asc,false);
-        return $this->layout('Doctor queue','queue',$html);
+        return $this->layout('Doctor queue','queue',$html,$showAdmin);
     }
 
-    public function history(array $rows,array $filters,array $locations,array $selected):string
+    public function history(array $rows,array $filters,array $locations,array $selected,bool $showAdmin=false):string
     {
         $form='<section class="page-heading"><div><p class="eyebrow">Provider workspace</p><h1>Queue history</h1><p>Active clinic: <strong>'.Escaper::html($selected['display_name']).'</strong></p></div>'.$this->selector($locations,$selected).'</section><section class="panel"><form method="get" action="/qsystem3/doctor/history" class="filter-grid"><label>Date<input type="date" name="date" value="'.Escaper::attribute($filters['date']??'').'"></label><label>State<input name="state" maxlength="40" value="'.Escaper::attribute($filters['state']??'').'"></label><label>Event type<input name="event" maxlength="64" value="'.Escaper::attribute($filters['event']??'').'"></label><label>PID or name<input name="search" maxlength="80" value="'.Escaper::attribute($filters['search']??'').'"></label><button type="submit">Filter history</button></form></section>';
-        return $this->layout('Doctor history','history',$form.$this->historyTable($rows));
+        return $this->layout('Doctor history','history',$form.$this->historyTable($rows),$showAdmin);
     }
 
     public function noLocation(array $locations):string{return $this->layout('No clinic assigned','', '<section class="empty-state"><h1>No clinic location assigned</h1><p>Your active provider assignments do not include a selectable clinic.</p>'.(count($locations)>1?$this->selector($locations,null):'').'</section>');}
@@ -58,5 +58,5 @@ final class DoctorView
     private function badges(array$r):string{return((int)($r['senior_snapshot']??0)===1?' <span class="senior-badge">Senior</span>':'').(!empty($r['lab_returned_at'])?' <span class="return-badge">Lab/X-ray returned</span>':'');}
     private function age(mixed$d):string{if(!is_string($d)||$d==='')return'—';try{return(string)(new DateTimeImmutable($d))->diff(new DateTimeImmutable('today'))->y;}catch(\Throwable){return'—';}}
     private function label(string$v):string{return ucwords(str_replace('_',' ',$v));}
-    private function layout(string$title,string$active,string$content):string{return'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.Escaper::html($title).' · qsystem3</title><link rel="stylesheet" href="/qsystem3/public/assets/secretary.css"></head><body><a class="skip-link" href="#main-content">Skip to content</a><header class="app-header"><a class="brand" href="/qsystem3/doctor"><span>Q3</span><strong>Queue System</strong></a><nav><a href="/qsystem3/doctor"'.($active==='queue'?' class="active"':'').'>Queue</a><a href="/qsystem3/doctor/history"'.($active==='history'?' class="active"':'').'>History</a></nav><div class="role-label">Doctor</div></header><main id="main-content" class="page-shell">'.$content.'</main></body></html>';}
+    private function layout(string$title,string$active,string$content,bool$showAdmin=false):string{$admin=$showAdmin?'<a class="button-link" href="/qsystem3/admin/locations" target="_blank" rel="noopener">Admin</a>':'';return'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.Escaper::html($title).' · qsystem3</title><link rel="stylesheet" href="/qsystem3/public/assets/secretary.css"></head><body><a class="skip-link" href="#main-content">Skip to content</a><header class="app-header"><a class="brand" href="/qsystem3/doctor"><span>Q3</span><strong>Queue System</strong></a><nav><a href="/qsystem3/doctor"'.($active==='queue'?' class="active"':'').'>Queue</a><a href="/qsystem3/doctor/history"'.($active==='history'?' class="active"':'').'>History</a>'.$admin.'</nav><div class="role-label">Doctor</div></header><main id="main-content" class="page-shell">'.$content.'</main></body></html>';}
 }

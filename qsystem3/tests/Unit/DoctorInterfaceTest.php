@@ -25,6 +25,15 @@ final class DoctorInterfaceTest extends TestCase
         self::assertStringNotContainsString('/doctor/complete',$html);self::assertStringNotContainsString('/doctor/send-lab',$html);
     }
 
+    public function testAdminLinkIsPermissionControlledAndOpensInNewTab():void
+    {
+        $view=new DoctorView();$locations=[['location_id'=>2,'display_name'=>'Clinic']];
+        $allowed=$view->dashboard([],null,[],[],[],[],[],$locations,$locations[0],true);
+        self::assertStringContainsString('href="/qsystem3/admin/locations"',$allowed);
+        self::assertStringContainsString('target="_blank"',$allowed);
+        self::assertStringNotContainsString('href="/qsystem3/admin/locations"',$view->dashboard([],null,[],[],[],[],[],$locations,$locations[0],false));
+    }
+
     public function testWaitingQueueOffersBoundedManualReorderControls():void
     {
         $row=fn(int$id,string$name):array=>['id'=>$id,'patient_pid'=>$id,'display_name_snapshot'=>$name,'date_of_birth_snapshot'=>null,'senior_snapshot'=>0,'state'=>'waiting','priority_class'=>'standard','enqueued_at'=>'2026-08-19 08:00:00','lab_returned_at'=>null,'call_attempt_count'=>0,'version'=>1,'waiting_minutes'=>5];

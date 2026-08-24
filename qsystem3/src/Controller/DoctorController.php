@@ -30,13 +30,13 @@ final class DoctorController
             return Response::html($this->view->dashboard($this->queues->dashboard($pid,(int)$l['location_id']),$this->queues->current($pid,(int)$l['location_id']),
                 $this->queues->section($pid,(int)$l['location_id'],['waiting','lab_xray_returned']),$this->queues->section($pid,(int)$l['location_id'],['no_response']),
                 $this->queues->section($pid,(int)$l['location_id'],['awaiting_lab_xray']),$this->queues->section($pid,(int)$l['location_id'],['completed'],10),
-                $this->queues->section($pid,(int)$l['location_id'],['sent_to_asc'],10),$ls,$l));
+                $this->queues->section($pid,(int)$l['location_id'],['sent_to_asc'],10),$ls,$l,$this->authorization->canViewAuditHistory()));
         } catch(\Throwable){return Response::text('Provider queue access is not authorized.',403);}
     }
 
     public function history(Request $request): Response
     {
-        if($r=$this->authorize($request,'GET'))return $r; try{[$u,$pid,$ls,$l]=$this->context();if($l===null)return Response::html($this->view->noLocation($ls),403);$this->scope->requireProvider($u,$pid,(int)$l['location_id']);return Response::html($this->view->history($this->queues->history($pid,(int)$l['location_id'],$request->query),$request->query,$ls,$l));}catch(\InvalidArgumentException $e){return Response::text($e->getMessage(),400);}catch(\Throwable){return Response::text('Provider history access is not authorized.',403);}
+        if($r=$this->authorize($request,'GET'))return $r; try{[$u,$pid,$ls,$l]=$this->context();if($l===null)return Response::html($this->view->noLocation($ls),403);$this->scope->requireProvider($u,$pid,(int)$l['location_id']);return Response::html($this->view->history($this->queues->history($pid,(int)$l['location_id'],$request->query),$request->query,$ls,$l,$this->authorization->canViewAuditHistory()));}catch(\InvalidArgumentException $e){return Response::text($e->getMessage(),400);}catch(\Throwable){return Response::text('Provider history access is not authorized.',403);}
     }
 
     public function callNext(Request $request): Response
