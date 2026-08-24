@@ -46,6 +46,7 @@ final class DoctorController
 
     public function noResponse(Request $r): Response { return $this->entryAction($r,fn($id,$v,$pid,$row)=>$this->workflow->noResponse($id,$v,$pid)); }
     public function requeue(Request $r): Response { return $this->entryAction($r,fn($id,$v,$pid,$row)=>$this->workflow->requeueAfterNoResponse($id,$v,$pid)); }
+    public function reorder(Request $r): Response { return $this->entryAction($r,fn($id,$v,$pid,$row)=>$this->workflow->reorder($id,$v,$pid,(int)$row['location_id'],(string)($r->post['direction']??''),$pid)); }
     public function complete(Request $r): Response { return $this->entryAction($r,fn($id,$v,$pid,$row)=>$this->workflow->complete($id,(string)$row['state'],$v,$pid)); }
     public function sendLab(Request $r): Response { return $this->entryAction($r,fn($id,$v,$pid,$row)=>$this->workflow->sendToLabXray($id,(string)$row['state'],$v,$pid,(string)($r->post['category']??''),trim((string)($r->post['label']??''))?:null)); }
     public function sendAsc(Request $r): Response { return $this->entryAction($r,fn($id,$v,$pid,$row)=>$this->workflow->sendToAsc($id,(string)$row['state'],$v,$pid,(string)($r->post['procedure_name']??''),$r->post['notes']??null)); }

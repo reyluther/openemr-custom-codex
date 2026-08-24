@@ -71,6 +71,8 @@ if (preg_match('#^/qsystem3/([a-z0-9-]+)/(doctor|secretary)(/.*)?$#', $request->
 }
 $eligibility = new OpenEmrStaffEligibility($database);
 $view = new SecretaryView();
+$queueEntries = new QueueEntryRepository($database, new QueueEventRepository($database));
+$queueWorkflow = new QueueWorkflowService($database, $queueEntries, new AscItemRepository($database));
 $secretary = new SecretaryController(
     $authorization,
     $queues,
@@ -79,6 +81,7 @@ $secretary = new SecretaryController(
     new PatientAccessAuditRepository($database),
     $view,
     $locationContext,
+    $queueWorkflow,
 );
 $staffHome = new StaffHomeController(
     $authorization,
@@ -86,10 +89,9 @@ $staffHome = new StaffHomeController(
 );
 $admin = new AdminController($authorization, $locations, $assignments, $eligibility,
     new LocationAdministrationService($database, $locations, $assignments, new AdminAuditRepository($database), $eligibility), new AdminView());
-$queueEntries = new QueueEntryRepository($database, new QueueEventRepository($database));
 $doctor = new DoctorController($authorization, $locationContext, new ProviderQueueScope($authorization, $assignments, $database),
     new DoctorQueueRepository($database), new SchedulerPersistenceService($database, $queueEntries, new SchedulerStateRepository($database)),
-    new QueueWorkflowService($database, $queueEntries, new AscItemRepository($database)), new DoctorView());
+    $queueWorkflow, new DoctorView());
 $pendingAdmin = new PendingAdminController($authorization,$locationContext,new PendingAdminRepository($database),
     new PendingPatientWorkflowService($database,new PublicIntakeRepository($database),$queueEntries,new OpenEmrPatientCreator()),new IntakeValidator(),new PendingAdminView());
 $router = new Router($authorization, $secretary, $staffHome, $admin, new LocationSelectionController($locationContext), $doctor, $pendingAdmin);

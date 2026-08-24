@@ -33,6 +33,7 @@ final class SecretaryView
         ];
         $content = '<section class="page-heading"><div><p class="eyebrow">Secretary workspace</p><h1>Queue dashboard</h1>' .
             '<p>Current operational overview. No records are changed from this page.</p></div></section>';
+        $message=trim((string)($_GET['message']??''));if($message!=='')$content.='<div class="notice" role="status">'.Escaper::html($message).'</div>';
         $content .= '<section class="metric-grid" aria-label="Queue totals">';
         foreach ($cards as $label => $value) {
             $content .= '<article class="metric-card"><span>' . Escaper::html($label) . '</span><strong>' . (int)$value . '</strong></article>';
@@ -201,10 +202,12 @@ final class SecretaryView
                 '<td><span class="status-pill">' . Escaper::html($this->label((string)$row['state'])) . '</span></td>' .
                 '<td>' . Escaper::html($this->providerName($row)) . '</td><td>' . Escaper::html($row['location_name']) . '</td>' .
                 '<td>' . Escaper::html($row['enqueued_at']) . '</td><td>' . max(0, (int)($row['waiting_minutes'] ?? 0)) . ' min</td>' .
-                '<td>' . ($row['lab_returned_at'] ? '<span class="return-badge">Returned</span>' : '—') . '</td></tr>';
+                '<td>' . ($row['lab_returned_at'] ? '<span class="return-badge">Returned</span>' : ((string)$row['state']==='awaiting_lab_xray'?$this->labReturn($row):'—')) . '</td></tr>';
         }
         return $html . '</tbody></table></div><p class="limit-note">Up to 50 entries per page. Queue history is never deleted by this view.</p>';
     }
+
+    private function labReturn(array$row):string{return'<form method="post" action="/qsystem3/secretary/return-lab">'.\QSystem3\Security\Csrf::field().'<input type="hidden" name="queue_id" value="'.(int)$row['id'].'"><input type="hidden" name="version" value="'.(int)$row['version'].'"><button type="submit">Return to Doctor Queue</button></form>';}
 
     private function emptyState(string $title, string $message): string
     {

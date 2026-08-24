@@ -24,4 +24,13 @@ final class DoctorInterfaceTest extends TestCase
         $html=(new DoctorView())->history([],[],[['location_id'=>2,'display_name'=>'Clinic']],['location_id'=>2,'display_name'=>'Clinic']);
         self::assertStringNotContainsString('/doctor/complete',$html);self::assertStringNotContainsString('/doctor/send-lab',$html);
     }
+
+    public function testWaitingQueueOffersBoundedManualReorderControls():void
+    {
+        $row=fn(int$id,string$name):array=>['id'=>$id,'patient_pid'=>$id,'display_name_snapshot'=>$name,'date_of_birth_snapshot'=>null,'senior_snapshot'=>0,'state'=>'waiting','priority_class'=>'standard','enqueued_at'=>'2026-08-19 08:00:00','lab_returned_at'=>null,'call_attempt_count'=>0,'version'=>1,'waiting_minutes'=>5];
+        $html=(new DoctorView())->dashboard([],null,[$row(1,'First'),$row(2,'Second')],[],[],[],[],[['location_id'=>2,'display_name'=>'Clinic']],['location_id'=>2,'display_name'=>'Clinic']);
+        self::assertSame(2,substr_count($html,'action="/qsystem3/doctor/reorder"'));
+        self::assertStringContainsString('value="down"',$html);
+        self::assertStringContainsString('value="up"',$html);
+    }
 }

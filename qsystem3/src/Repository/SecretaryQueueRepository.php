@@ -59,7 +59,7 @@ final class SecretaryQueueRepository
         return $this->database->fetchAll(
             'SELECT q.id, q.patient_pid, q.display_name_snapshot, q.date_of_birth_snapshot,
                     q.senior_snapshot, q.state, q.priority_class, q.enqueued_at,
-                    q.lab_returned_at, q.provider_id, q.location_id,
+                    q.lab_returned_at, q.provider_id, q.location_id, q.version,
                     l.display_name AS location_name, u.fname AS provider_fname, u.lname AS provider_lname,
                     TIMESTAMPDIFF(MINUTE, q.enqueued_at, NOW()) AS waiting_minutes
              FROM qsystem3_queue_entries q
@@ -104,6 +104,11 @@ final class SecretaryQueueRepository
              WHERE q.location_id = ? ORDER BY u.lname, u.fname, u.id LIMIT 100',
             [$locationId]
         );
+    }
+
+    public function awaitingLabEntry(int $queueId,int $locationId):?array
+    {
+        return $this->database->fetchOne("SELECT id,version,state,location_id,provider_id FROM qsystem3_queue_entries WHERE id=? AND location_id=? AND active=1 AND state='awaiting_lab_xray' LIMIT 1",[$queueId,$locationId]);
     }
 
     /** @return array{0: list<string>, 1: list<mixed>, 2: int} */

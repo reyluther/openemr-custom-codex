@@ -206,11 +206,11 @@ final class QueueEntryRepository
     public function callableCandidatesForUpdate(int $providerId, int $locationId): array
     {
         return $this->database->fetchAll(
-            "SELECT id AS queue_id, state, version, priority_class, enqueued_at
+            "SELECT id AS queue_id, state, version, priority_class, enqueued_at, manual_position
              FROM qsystem3_queue_entries
              WHERE provider_id = ? AND location_id = ? AND active = 1 AND callable = 1
                AND state IN ('waiting', 'lab_xray_returned')
-             ORDER BY enqueued_at, id
+             ORDER BY CASE WHEN manual_position IS NULL THEN 1 ELSE 0 END, manual_position, enqueued_at, id
              FOR UPDATE",
             [$providerId, $locationId]
         );
@@ -222,5 +222,34 @@ final class QueueEntryRepository
             "SELECT * FROM qsystem3_queue_entries WHERE provider_id = ? AND location_id = ?
              AND active = 1 AND state = 'called' LIMIT 1 FOR UPDATE", [$providerId, $locationId]
         );
+    }
+
+    public function reorder(int $queueId, int $expectedVersion, int $providerId, int $locationId, string $direction, int $actorUserId): void
+    {
+        if (!in_array($direction, ['up', 'down'], true)) {
+            throw new \InvalidArgumentException('Invalid queue direction.');
+        }
+        Transaction::run($this->database, function () use ($queueId, $expectedVersion, $providerId, $locationId, $direction, $actorUserId): void {
+            $rows=$this->database->fetchAll(
+                "SELECT id,state,version,manual_position FROM qsystem3_queue_entries
+                 WHERE provider_id=? AND location_id=? AND active=1 AND callable=1
+                   AND state IN ('waiting','lab_xray_returned')
+                 ORDER BY CASE WHEN manual_position IS NULL THEN 1 ELSE 0 END,manual_position,enqueued_at,id FOR UPDATE",
+                [$providerId,$locationId]
+            );
+            $index=null;
+            foreach($rows as$i=>$row)if((int)$row['id']===$queueId){$index=$i;break;}
+            if($index===null)throw new ConflictException('The patient is no longer reorderable.');
+            if((int)$rows[$index]['version']!==$expectedVersion)throw new StaleVersionException();
+            $other=$direction==='up'?$index-1:$index+1;
+            if(!isset($rows[$other]))throw new ConflictException('The patient is already at the end of the queue.');
+            [$rows[$index],$rows[$other]]=[$rows[$other],$rows[$index]];
+            foreach($rows as$position=>$row){
+                $affected=$this->database->execute('UPDATE qsystem3_queue_entries SET manual_position=?,version=version+1,updated_at=NOW(6) WHERE id=? AND version=?',[$position+1,(int)$row['id'],(int)$row['version']]);
+                if($affected!==1)throw new StaleVersionException();
+            }
+            $moved=$rows[$other];
+            $this->events->append($queueId,(string)$moved['state'],(string)$moved['state'],'queue_reorder','provider',$actorUserId,'manual_reorder_'.$direction,['direction'=>$direction,'position'=>$other+1]);
+        });
     }
 }

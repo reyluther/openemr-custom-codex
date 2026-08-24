@@ -44,4 +44,17 @@ final class SecretaryQueueRepositoryTest extends TestCase
         self::assertStringContainsString('Senior', $html);
         self::assertStringContainsString('Returned', $html);
     }
+
+    public function testAwaitingLabPatientOffersSecretaryReturnAction():void
+    {
+        $_SESSION['qsystem3_csrf_private_key']=str_repeat('q',32);
+        $html=(new SecretaryView())->queues([[
+            'id'=>4,'version'=>2,'patient_pid'=>1,'display_name_snapshot'=>'Test Patient','date_of_birth_snapshot'=>'1980-01-01','senior_snapshot'=>0,
+            'state'=>'awaiting_lab_xray','priority_class'=>'standard','enqueued_at'=>'2026-08-19 08:00:00','lab_returned_at'=>null,
+            'provider_fname'=>'Rey Luther','provider_lname'=>'Itchon','location_name'=>'DVMC','waiting_minutes'=>60,
+        ]],[['id'=>1,'display_name'=>'DVMC']],[],[]);
+        self::assertStringContainsString('action="/qsystem3/secretary/return-lab"',$html);
+        self::assertStringContainsString('Return to Doctor Queue',$html);
+        unset($_SESSION['qsystem3_csrf_private_key']);
+    }
 }

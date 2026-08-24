@@ -35,7 +35,7 @@ final class DoctorQueueRepository
         $states = array_values(array_intersect($states, QueueState::all()));
         if ($states === []) { return []; }
         $marks = implode(',', array_fill(0, count($states), '?'));
-        return $this->database->fetchAll($this->select() . " WHERE q.provider_id=? AND q.location_id=? AND q.state IN ({$marks}) ORDER BY q.active DESC,q.enqueued_at,q.id LIMIT " . max(1,min(100,$limit)), array_merge([$providerId,$locationId],$states));
+        return $this->database->fetchAll($this->select() . " WHERE q.provider_id=? AND q.location_id=? AND q.state IN ({$marks}) ORDER BY q.active DESC,CASE WHEN q.manual_position IS NULL THEN 1 ELSE 0 END,q.manual_position,q.enqueued_at,q.id LIMIT " . max(1,min(100,$limit)), array_merge([$providerId,$locationId],$states));
     }
 
     public function history(int $providerId, int $locationId, array $input): array
@@ -51,6 +51,6 @@ final class DoctorQueueRepository
 
     private function select(): string
     {
-        return 'SELECT q.id,q.patient_pid,q.display_name_snapshot,q.date_of_birth_snapshot,q.senior_snapshot,q.state,q.priority_class,q.enqueued_at,q.lab_sent_at,q.lab_returned_at,q.completed_at,q.call_attempt_count,q.version,q.active,q.provider_id,q.location_id,TIMESTAMPDIFF(MINUTE,q.enqueued_at,NOW()) waiting_minutes FROM qsystem3_queue_entries q';
+        return 'SELECT q.id,q.patient_pid,q.display_name_snapshot,q.date_of_birth_snapshot,q.senior_snapshot,q.state,q.priority_class,q.manual_position,q.enqueued_at,q.lab_sent_at,q.lab_returned_at,q.completed_at,q.call_attempt_count,q.version,q.active,q.provider_id,q.location_id,TIMESTAMPDIFF(MINUTE,q.enqueued_at,NOW()) waiting_minutes FROM qsystem3_queue_entries q';
     }
 }

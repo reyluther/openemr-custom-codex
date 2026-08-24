@@ -31,6 +31,9 @@ final class SchedulerPersistenceService
                 throw new ConflictException('Complete or release the current called patient before calling another.');
             }
             $candidates = $this->queues->callableCandidatesForUpdate($providerId, $locationId);
+            foreach($candidates as$candidate)if(($candidate['manual_position']??null)!==null){
+                return $this->queues->transitionLocked((int)$candidate['queue_id'],(string)$candidate['state'],'called',(int)$candidate['version'],$actorId,'provider','manual_order_call');
+            }
             $selection = $this->scheduler->selectNext($candidates, $state, $now, $weights, $maximumWaitSeconds, $agingStepSeconds);
             $this->states->save($providerId, $locationId, $selection['state']);
             if ($selection['patient'] === null) {

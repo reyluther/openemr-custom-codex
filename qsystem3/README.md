@@ -71,6 +71,13 @@ facility. Provider and secretary assignments remain many-to-many, and every
 staff request revalidates the requested facility assignment. New facilities are
 created in OpenEMR first and can then be enabled in qsystem3 administration.
 
+Migration 008 adds doctor-controlled queue positions. Up/Down changes are scoped
+to the authenticated provider and selected facility, recorded in queue history,
+and intentionally override automatic senior and Lab/X-ray priority while a
+manual order remains. Secretaries may mark an awaiting Lab/X-ray patient as
+returned only within their assigned facility; the normal queue state transition
+then makes that patient callable by the assigned doctor.
+
 ## Phase 3C doctor routes
 
 Provider pages are `/qsystem3/doctor`, `/qsystem3/doctor/queue`, and

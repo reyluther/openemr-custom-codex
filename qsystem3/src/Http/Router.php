@@ -40,6 +40,7 @@ final class Router
             '/qsystem3/secretary/pending' => 'pending',
             '/qsystem3/secretary/patients' => 'patients',
             '/qsystem3/secretary/patient-summary' => 'patientSummary',
+            '/qsystem3/secretary/return-lab' => 'returnLab',
         ];
         if (isset($secretaryRoutes[$request->path])) {
             if ($this->secretary === null) {
@@ -64,7 +65,7 @@ final class Router
         $doctorRoutes = [
             '/qsystem3/doctor'=>'dashboard','/qsystem3/doctor/'=>'dashboard','/qsystem3/doctor/queue'=>'dashboard',
             '/qsystem3/doctor/history'=>'history','/qsystem3/doctor/call-next'=>'callNext','/qsystem3/doctor/no-response'=>'noResponse',
-            '/qsystem3/doctor/requeue'=>'requeue','/qsystem3/doctor/send-lab'=>'sendLab','/qsystem3/doctor/complete'=>'complete',
+            '/qsystem3/doctor/requeue'=>'requeue','/qsystem3/doctor/reorder'=>'reorder','/qsystem3/doctor/send-lab'=>'sendLab','/qsystem3/doctor/complete'=>'complete',
             '/qsystem3/doctor/send-asc'=>'sendAsc','/qsystem3/doctor/patient-record'=>'patientRecord',
         ];
         if(isset($doctorRoutes[$request->path]))return $this->doctor?->{$doctorRoutes[$request->path]}($request)??Response::text('qsystem3 provider service is unavailable.',503);

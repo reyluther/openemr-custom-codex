@@ -15,6 +15,8 @@ use QSystem3\Service\PatientSummaryService;
 use QSystem3\Service\LocationContext;
 use QSystem3\Domain\AssignmentRole;
 use QSystem3\View\SecretaryView;
+use QSystem3\Security\Csrf;
+use QSystem3\Service\QueueWorkflowService;
 
 final class SecretaryController
 {
@@ -26,7 +28,15 @@ final class SecretaryController
         private readonly PatientAccessAuditRepository $audit,
         private readonly SecretaryView $view,
         private readonly LocationContext $locationContext,
+        private readonly ?QueueWorkflowService $workflow = null,
     ) {
+    }
+
+    public function returnLab(Request$request):Response
+    {
+        if($denied=$this->authorize($request,'POST'))return$denied;
+        if(!Csrf::verify($request->post))return Response::text('Invalid request token.',403);
+        try{[$actorId]=$this->actor();[,$location]=$this->location();if($location===null||$this->workflow===null)throw new \RuntimeException();$queueId=$this->positive($request->post['queue_id']??null);$version=$this->positive($request->post['version']??null);$row=$this->queues->awaitingLabEntry($queueId,(int)$location['location_id']);if($row===null||$version!==(int)$row['version'])throw new \QSystem3\Domain\StaleVersionException();$this->workflow->returnFromLabXray($queueId,$version,$actorId,'secretary');return Response::redirect('/qsystem3/secretary?message='.rawurlencode('Patient returned to the doctor queue.'));}catch(\Throwable){return Response::text('The Lab/X-ray return could not be completed safely.',409);}
     }
 
     public function dashboard(Request $request): Response
@@ -122,9 +132,9 @@ final class SecretaryController
         }
     }
 
-    private function authorize(Request $request): ?Response
+    private function authorize(Request $request,string$method='GET'): ?Response
     {
-        if ($request->method !== 'GET') {
+        if ($request->method !== $method) {
             return Response::text('Method not allowed.', 405);
         }
         if (!$this->authorization->canAccessStaff() || !$this->authorization->canManageSecretaryWorkflow()) {
@@ -137,6 +147,8 @@ final class SecretaryController
         }
         return null;
     }
+
+    private function positive(mixed$value):int{$id=filter_var($value,FILTER_VALIDATE_INT,['options'=>['min_range'=>1]]);if($id===false)throw new InvalidArgumentException();return(int)$id;}
 
     /** @return array{0: int, 1: string} */
     private function actor(): array

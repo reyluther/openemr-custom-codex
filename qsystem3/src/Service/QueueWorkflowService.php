@@ -44,6 +44,11 @@ final class QueueWorkflowService
         $this->queues->transition($id, QueueState::NO_RESPONSE, QueueState::WAITING, $version, $actorId, $actorType, 'requeue');
     }
 
+    public function reorder(int $id, int $version, int $providerId, int $locationId, string $direction, int $actorId): void
+    {
+        $this->queues->reorder($id,$version,$providerId,$locationId,$direction,$actorId);
+    }
+
     public function sendToLabXray(int $id, string $fromState, int $version, int $actorId, string $category, ?string $label = null, string $actorType = 'provider'): void
     {
         if (!in_array($category, ['laboratory', 'xray'], true) || ($label !== null && mb_strlen($label) > 120)) {
