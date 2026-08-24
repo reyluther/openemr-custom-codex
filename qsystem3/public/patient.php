@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+if(session_status()===PHP_SESSION_NONE){session_name('QSystem3Patient');session_start(['cookie_path'=>'/qsystem3','cookie_httponly'=>true,'cookie_samesite'=>'Strict','gc_maxlifetime'=>900,'use_strict_mode'=>true,'use_cookies'=>true,'use_only_cookies'=>true]);}
 $ignoreAuth=true;$sessionAllowWrite=true;$_GET['site']='default';require dirname(__DIR__,2).'/interface/globals.php';require dirname(__DIR__).'/src/Support/Autoloader.php';\QSystem3\Support\Autoloader::register(dirname(__DIR__).'/src');
 use QSystem3\Controller\PublicPatientController;use QSystem3\Http\Request;use QSystem3\Http\Response;use QSystem3\Infrastructure\AdodbDatabaseAdapter;use QSystem3\PublicFlow\IntakeValidator;use QSystem3\PublicFlow\PatientSession;use QSystem3\PublicFlow\PublicIntakeService;use QSystem3\Repository\AscItemRepository;use QSystem3\Repository\PublicIntakeRepository;use QSystem3\Repository\QueueEntryRepository;use QSystem3\Repository\QueueEventRepository;use QSystem3\Service\QueueWorkflowService;use QSystem3\View\PatientView;
 $db=new AdodbDatabaseAdapter($GLOBALS['adodb']['db']);$repo=new PublicIntakeRepository($db);$queues=new QueueEntryRepository($db,new QueueEventRepository($db));$r=Request::fromGlobals();$locationCode=null;
