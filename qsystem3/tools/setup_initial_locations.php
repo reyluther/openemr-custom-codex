@@ -28,13 +28,13 @@ $assignments = new UserLocationRepository($database);
 $eligibility = new OpenEmrStaffEligibility($database);
 $service = new LocationAdministrationService($database, $locations, $assignments, new AdminAuditRepository($database), $eligibility);
 $wantedLocations = [
-    'dvmc-bone-joints' => [3, 'DVMCi Bone and Joint Clinic'],
-    'santiago-medical-city' => [4, 'Santiago Medical City'],
+    'dvmc' => [3, 'DVMCi Bone and Joint Clinic'],
+    'smc' => [4, 'Santiago Medical City'],
 ];
 $wantedAssignments = [
-    ['ryan', 'provider', 'dvmc-bone-joints'], ['ryan', 'provider', 'santiago-medical-city'],
-    ['jop', 'provider', 'dvmc-bone-joints'], ['jop', 'provider', 'santiago-medical-city'],
-    ['jona', 'secretary', 'dvmc-bone-joints'],
+    ['ryan', 'provider', 'dvmc'], ['ryan', 'provider', 'smc'],
+    ['jop', 'provider', 'dvmc'], ['jop', 'provider', 'smc'],
+    ['jona', 'secretary', 'dvmc'],
 ];
 
 try {
@@ -59,7 +59,7 @@ try {
     if ($mode === '--dry-run') { fwrite(STDOUT, "Dry run complete; no writes performed.\n"); exit(0); }
     foreach ($wantedLocations as $code => [$facilityId, $name]) {
         if ($resolved[$code] === null) {
-            $service->createLocation($facilityId, $code, null, $code === 'dvmc-bone-joints' ? 10 : 20, 'ryan');
+            $service->createLocation($facilityId, $code, null, $code === 'dvmc' ? 10 : 20, 'ryan');
             $resolved[$code] = $locations->findByCode($code);
             fwrite(STDOUT, "Created location {$code}.\n");
         }

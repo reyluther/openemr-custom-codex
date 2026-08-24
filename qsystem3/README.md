@@ -65,8 +65,8 @@ selection, reassignment, and future staff/location procedures.
 
 Migration 006 binds every qsystem3 clinic to one canonical OpenEMR `facility.id`.
 Facility-specific entry points use the stable location code, for example
-`/qsystem3/dvmc-bone-joints/`, `/qsystem3/dvmc-bone-joints/doctor`, and
-`/qsystem3/dvmc-bone-joints/secretary`. The same controllers serve every
+`/qsystem3/dvmc/`, `/qsystem3/dvmc/doctor`, and
+`/qsystem3/dvmc/secretary`. The same controllers serve every
 facility. Provider and secretary assignments remain many-to-many, and every
 staff request revalidates the requested facility assignment. New facilities are
 created in OpenEMR first and can then be enabled in qsystem3 administration.
