@@ -30,6 +30,12 @@ final class DoctorQueueRepository
         return $this->database->fetchOne($this->select() . " WHERE q.provider_id=? AND q.location_id=? AND q.active=1 AND q.state='called' LIMIT 1", [$providerId,$locationId]);
     }
 
+    public function revision(int$providerId,int$locationId):string
+    {
+        $row=$this->database->fetchOne('SELECT COUNT(*) total,COALESCE(MAX(version),0) max_version,COALESCE(MAX(updated_at),\'\') changed FROM qsystem3_queue_entries WHERE provider_id=? AND location_id=?',[$providerId,$locationId])??[];
+        return hash('sha256',(string)($row['total']??0).'|'.(string)($row['max_version']??0).'|'.(string)($row['changed']??''));
+    }
+
     public function section(int $providerId, int $locationId, array $states, int $limit = 50): array
     {
         $states = array_values(array_intersect($states, QueueState::all()));

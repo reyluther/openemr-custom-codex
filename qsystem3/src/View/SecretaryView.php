@@ -185,8 +185,10 @@ final class SecretaryView
             '<title>' . Escaper::html($title) . ' · qsystem3</title><link rel="stylesheet" href="/qsystem3/public/assets/secretary.css"></head>' .
             '<body><a class="skip-link" href="#main-content">Skip to content</a><header class="app-header"><a class="brand" href="/qsystem3/secretary"><span>Q3</span><strong>Queue System</strong></a>' .
             '<nav aria-label="Secretary navigation">' . $nav . '</nav><div class="role-label">Secretary · Read only</div></header>' .
-            '<main id="main-content" class="page-shell">' . $location . $content . '</main><footer>qsystem3 staff workspace · Patient-summary access is audited</footer></body></html>';
+            '<main id="main-content" class="page-shell">' . $location . $content . '</main><footer>qsystem3 staff workspace · Patient-summary access is audited</footer>'.$this->autoRefresh('/qsystem3/secretary/revision').'</body></html>';
     }
+
+    private function autoRefresh(string$endpoint):string{return'<script src="/qsystem3/public/assets/queue-refresh.js" data-endpoint="'.Escaper::attribute($endpoint).'" defer></script>';}
 
     private function queueTable(array $rows): string
     {

@@ -39,6 +39,11 @@ final class DoctorController
         if($r=$this->authorize($request,'GET'))return $r; try{[$u,$pid,$ls,$l]=$this->context();if($l===null)return Response::html($this->view->noLocation($ls),403);$this->scope->requireProvider($u,$pid,(int)$l['location_id']);return Response::html($this->view->history($this->queues->history($pid,(int)$l['location_id'],$request->query),$request->query,$ls,$l,$this->authorization->canViewAuditHistory()));}catch(\InvalidArgumentException $e){return Response::text($e->getMessage(),400);}catch(\Throwable){return Response::text('Provider history access is not authorized.',403);}
     }
 
+    public function revision(Request$request):Response
+    {
+        if($r=$this->authorize($request,'GET'))return$r;try{[$u,$pid,,$location]=$this->context();if($location===null)throw new \RuntimeException();$this->scope->requireProvider($u,$pid,(int)$location['location_id']);return Response::json(['revision'=>$this->queues->revision($pid,(int)$location['location_id'])]);}catch(\Throwable){return Response::text('Provider queue access is not authorized.',403);}
+    }
+
     public function callNext(Request $request): Response
     {
         if($r=$this->authorize($request,'POST'))return $r; try{[$u,$pid,,$l]=$this->context();if($l===null)throw new \RuntimeException();$this->scope->requireProvider($u,$pid,(int)$l['location_id']);$called=$this->scheduler->callNext($pid,(int)$l['location_id'],$pid,new DateTimeImmutable(),PriorityClass::DEFAULT_WEIGHTS,3600);return $this->back($called===null?'No callable patient is available.':'Next patient called.');}catch(\Throwable $e){return $this->actionError($e);}

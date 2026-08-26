@@ -24,6 +24,11 @@ final class Response
         return new self($body, $status, 'text/plain; charset=UTF-8');
     }
 
+    public static function json(array $data, int $status = 200): self
+    {
+        return new self(json_encode($data, JSON_THROW_ON_ERROR), $status, 'application/json; charset=UTF-8');
+    }
+
     public static function redirect(string $location): self
     {
         return new self('<!doctype html><title>Redirecting</title><a href="' . htmlspecialchars($location, ENT_QUOTES, 'UTF-8') . '">Continue</a>', 303, 'text/html; charset=UTF-8', $location);

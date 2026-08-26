@@ -57,4 +57,18 @@ final class SecretaryQueueRepositoryTest extends TestCase
         self::assertStringContainsString('Return to Doctor Queue',$html);
         unset($_SESSION['qsystem3_csrf_private_key']);
     }
+
+    public function testSecretaryPagePollsFacilityRevision():void
+    {
+        $html=(new SecretaryView())->queues([],[],[],[]);
+        self::assertStringContainsString('src="/qsystem3/public/assets/queue-refresh.js"',$html);
+        self::assertStringContainsString('data-endpoint="/qsystem3/secretary/revision"',$html);
+    }
+
+    public function testSecretaryRevisionScopesQueueAndPendingQueries():void
+    {
+        $db=new FakeDatabaseAdapter();$db->oneResults=[['total'=>1,'max_version'=>2,'changed'=>'2026-08-27'],['total'=>3,'max_version'=>4,'changed'=>'2026-08-27']];
+        $revision=(new SecretaryQueueRepository($db))->revision(6);
+        self::assertSame(64,strlen($revision));self::assertSame([6],$db->queries[0]['parameters']);self::assertSame([6],$db->queries[1]['parameters']);
+    }
 }

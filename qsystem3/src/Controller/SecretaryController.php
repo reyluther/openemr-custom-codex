@@ -39,6 +39,11 @@ final class SecretaryController
         try{[$actorId]=$this->actor();[,$location]=$this->location();if($location===null||$this->workflow===null)throw new \RuntimeException();$queueId=$this->positive($request->post['queue_id']??null);$version=$this->positive($request->post['version']??null);$row=$this->queues->awaitingLabEntry($queueId,(int)$location['location_id']);if($row===null||$version!==(int)$row['version'])throw new \QSystem3\Domain\StaleVersionException();$this->workflow->returnFromLabXray($queueId,$version,$actorId,'secretary');return Response::redirect('/qsystem3/secretary?message='.rawurlencode('Patient returned to the doctor queue.'));}catch(\Throwable){return Response::text('The Lab/X-ray return could not be completed safely.',409);}
     }
 
+    public function revision(Request$request):Response
+    {
+        if($denied=$this->authorize($request))return$denied;try{[,$location]=$this->location();if($location===null)throw new \RuntimeException();return Response::json(['revision'=>$this->queues->revision((int)$location['location_id'])]);}catch(\Throwable){return Response::text('Secretary queue access is not authorized.',403);}
+    }
+
     public function dashboard(Request $request): Response
     {
         if ($denied = $this->authorize($request)) {

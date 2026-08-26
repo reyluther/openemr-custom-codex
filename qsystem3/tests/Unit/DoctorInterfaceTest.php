@@ -34,6 +34,14 @@ final class DoctorInterfaceTest extends TestCase
         self::assertStringNotContainsString('href="/qsystem3/admin/locations"',$view->dashboard([],null,[],[],[],[],[],$locations,$locations[0],false));
     }
 
+    public function testDoctorPagePollsScopedRevisionWithoutBlindRefresh():void
+    {
+        $locations=[['location_id'=>2,'display_name'=>'Clinic']];$html=(new DoctorView())->dashboard([],null,[],[],[],[],[],$locations,$locations[0]);
+        self::assertStringContainsString('src="/qsystem3/public/assets/queue-refresh.js"',$html);
+        self::assertStringContainsString('data-endpoint="/qsystem3/doctor/revision"',$html);
+        $script=file_get_contents(dirname(__DIR__,2).'/public/assets/queue-refresh.js');self::assertStringContainsString('setInterval(poll, 3000)',$script);self::assertStringContainsString("document.querySelector('details[open]')",$script);
+    }
+
     public function testWaitingQueueOffersBoundedManualReorderControls():void
     {
         $row=fn(int$id,string$name):array=>['id'=>$id,'patient_pid'=>$id,'display_name_snapshot'=>$name,'date_of_birth_snapshot'=>null,'senior_snapshot'=>0,'state'=>'waiting','priority_class'=>'standard','enqueued_at'=>'2026-08-19 08:00:00','lab_returned_at'=>null,'call_attempt_count'=>0,'version'=>1,'waiting_minutes'=>5];

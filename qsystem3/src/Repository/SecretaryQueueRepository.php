@@ -111,6 +111,13 @@ final class SecretaryQueueRepository
         return $this->database->fetchOne("SELECT id,version,state,location_id,provider_id FROM qsystem3_queue_entries WHERE id=? AND location_id=? AND active=1 AND state='awaiting_lab_xray' LIMIT 1",[$queueId,$locationId]);
     }
 
+    public function revision(int$locationId):string
+    {
+        $queue=$this->database->fetchOne('SELECT COUNT(*) total,COALESCE(MAX(version),0) max_version,COALESCE(MAX(updated_at),\'\') changed FROM qsystem3_queue_entries WHERE location_id=?',[$locationId])??[];
+        $pending=$this->database->fetchOne('SELECT COUNT(*) total,COALESCE(MAX(version),0) max_version,COALESCE(MAX(updated_at),\'\') changed FROM qsystem3_pending_patients WHERE location_id=?',[$locationId])??[];
+        return hash('sha256',json_encode([$queue,$pending],JSON_THROW_ON_ERROR));
+    }
+
     /** @return array{0: list<string>, 1: list<mixed>, 2: int} */
     private function filters(array $input): array
     {
