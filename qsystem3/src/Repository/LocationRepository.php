@@ -33,7 +33,7 @@ final class LocationRepository
 
     public function availableOpenEmrFacilities(): array
     {
-        return $this->database->fetchAll('SELECT f.id, f.name FROM facility f LEFT JOIN qsystem3_locations l ON l.openemr_facility_id=f.id WHERE f.service_location=1 AND l.id IS NULL ORDER BY f.name,f.id');
+        return $this->database->fetchAll('SELECT f.id, f.name FROM facility f LEFT JOIN qsystem3_locations l ON l.openemr_facility_id=f.id WHERE f.service_location=? AND l.id IS NULL ORDER BY f.name,f.id',[1]);
     }
 
     /** @return array<string, mixed>|null */

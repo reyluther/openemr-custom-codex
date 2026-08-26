@@ -13,4 +13,11 @@ final class OpenEmrFacilityMigrationTest extends TestCase
         self::assertStringContainsString('santiago-medical-city',$sql);
         self::assertStringNotContainsString('REFERENCES facility',$sql);
     }
+
+    public function testAvailableFacilityQueryUsesPreparedParameter():void
+    {
+        $db=new \QSystem3\Tests\Support\FakeDatabaseAdapter();$db->allResults=[[]];
+        (new \QSystem3\Repository\LocationRepository($db))->availableOpenEmrFacilities();
+        self::assertSame([1],$db->queries[0]['parameters']);
+    }
 }
