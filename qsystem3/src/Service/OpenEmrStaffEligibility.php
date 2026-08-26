@@ -69,12 +69,15 @@ final class OpenEmrStaffEligibility
 
     public function eligible(string $role): array
     {
-        AssignmentRole::requireValid($role);
-        $rows = $this->database->fetchAll(
-            'SELECT id, username, fname, lname, active, authorized, calendar FROM users WHERE active = 1 ORDER BY lname, fname, username'
+        $role=AssignmentRole::requireValid($role);
+        $group=match($role){AssignmentRole::PROVIDER=>'qsystem_doctors',AssignmentRole::SECRETARY=>'qsystem_secretaries',AssignmentRole::ADMINISTRATOR=>'qsystem_auditors'};
+        $capability=$role===AssignmentRole::PROVIDER?'u.authorized=1 AND u.calendar=1':($role===AssignmentRole::SECRETARY?'u.authorized=0 AND u.calendar=0':'1=1');
+        return $this->database->fetchAll(
+            "SELECT DISTINCT u.id,u.username,u.fname,u.lname,u.active,u.authorized,u.calendar
+             FROM users u JOIN gacl_aro a ON a.section_value='users' AND BINARY a.value=BINARY u.username
+             JOIN gacl_groups_aro_map m ON m.aro_id=a.id JOIN gacl_aro_groups g ON g.id=m.group_id
+             WHERE u.active=1 AND g.value=? AND {$capability} ORDER BY u.lname,u.fname,u.username",
+            [$group]
         );
-        return array_values(array_filter($rows, function (array $row) use ($role): bool {
-            try { $this->requireEligible((string)$row['username'], $role); return true; } catch (\Throwable) { return false; }
-        }));
     }
 }
