@@ -48,7 +48,7 @@ use QSystem3\View\AscView;
 use QSystem3\Controller\AsrController;
 use QSystem3\Repository\AsrRepository;
 use QSystem3\Service\AsrService;
-use QSystem3\View\AsrView;
+use QSystem3\Service\AsrOdtGenerator;
 
 $request = Request::fromGlobals();
 $authorization = new OpenEmrAclAuthorization();
@@ -103,7 +103,7 @@ $pendingAdmin = new PendingAdminController($authorization,$locationContext,new P
     new PendingPatientWorkflowService($database,new PublicIntakeRepository($database),$queueEntries,new OpenEmrPatientCreator()),new IntakeValidator(),new PendingAdminView());
 $asc = new AscController($authorization, $locationContext, new AscQueueRepository($database), new AscView());
 $providerScope = new ProviderQueueScope($authorization, $assignments, $database);
-$asr = new AsrController($authorization, $locationContext, $providerScope, new AsrService(new AsrRepository($database)), new AsrView());
+$asr = new AsrController($authorization, $locationContext, $providerScope, new AsrService(new AsrRepository($database)), new AsrOdtGenerator(dirname(__DIR__, 2) . '/docs/asr.odt'));
 $router = new Router($authorization, $secretary, $staffHome, $admin, new LocationSelectionController($locationContext), $doctor, $pendingAdmin, $asc, $asr);
 
 try {

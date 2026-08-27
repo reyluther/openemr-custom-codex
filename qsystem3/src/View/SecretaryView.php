@@ -211,7 +211,7 @@ final class SecretaryView
     }
 
     private function labReturn(array$row):string{return'<form method="post" action="/qsystem3/secretary/return-lab">'.\QSystem3\Security\Csrf::field().'<input type="hidden" name="queue_id" value="'.(int)$row['id'].'"><input type="hidden" name="version" value="'.(int)$row['version'].'"><button type="submit">Return to Doctor Queue</button></form>';}
-    private function asrLink(array$row):string{return($this->selectedLocation['location_code']??'')==='dvmc'&&($row['state']??'')==='sent_to_asc'?'<a class="button-link" target="_blank" rel="noopener" href="'.Escaper::attribute($this->path('/asr')).'?queue_id='.(int)$row['id'].'">Print ASR</a>':'';}
+    private function asrLink(array$row):string{return($this->selectedLocation['location_code']??'')==='dvmc'&&($row['state']??'')==='sent_to_asc'?'<a class="button-link" href="'.Escaper::attribute($this->path('/asr')).'?queue_id='.(int)$row['id'].'">Print ASR</a>':'';}
 
     private function emptyState(string $title, string $message): string
     {

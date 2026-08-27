@@ -9,13 +9,13 @@ use QSystem3\Domain\AssignmentRole;
 use QSystem3\Http\Request;
 use QSystem3\Http\Response;
 use QSystem3\Service\AsrService;
+use QSystem3\Service\AsrOdtGenerator;
 use QSystem3\Service\LocationContext;
 use QSystem3\Service\ProviderQueueScope;
-use QSystem3\View\AsrView;
 
 final class AsrController
 {
-    public function __construct(private readonly AuthorizationInterface $authorization, private readonly LocationContext $locations, private readonly ProviderQueueScope $providerScope, private readonly AsrService $service, private readonly AsrView $view)
+    public function __construct(private readonly AuthorizationInterface $authorization, private readonly LocationContext $locations, private readonly ProviderQueueScope $providerScope, private readonly AsrService $service, private readonly AsrOdtGenerator $generator)
     {
     }
 
@@ -55,7 +55,8 @@ final class AsrController
     {
         $record = $this->service->load($queueId, $locationId);
         if ($record === null) return Response::text('ASR is available only for a DVMC patient sent to ASC.', 404);
-        return Response::html($this->view->document($record));
+        $document = $this->generator->generate($record);
+        return Response::download($document, 'application/vnd.oasis.opendocument.text', 'ASR-PID-' . (int)$record['patient_pid'] . '.odt');
     }
 
     private function username(): string

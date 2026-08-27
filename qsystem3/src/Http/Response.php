@@ -11,6 +11,7 @@ final class Response
         private readonly int $status = 200,
         private readonly string $contentType = 'text/html; charset=UTF-8',
         private readonly ?string $location = null,
+        private readonly ?string $contentDisposition = null,
     ) {
     }
 
@@ -34,6 +35,12 @@ final class Response
         return new self('<!doctype html><title>Redirecting</title><a href="' . htmlspecialchars($location, ENT_QUOTES, 'UTF-8') . '">Continue</a>', 303, 'text/html; charset=UTF-8', $location);
     }
 
+    public static function download(string $body, string $contentType, string $filename): self
+    {
+        $safeFilename = preg_replace('/[^A-Za-z0-9._-]/', '_', $filename) ?: 'download';
+        return new self($body, 200, $contentType, null, 'attachment; filename="' . $safeFilename . '"');
+    }
+
     public function send(): void
     {
         http_response_code($this->status);
@@ -41,6 +48,10 @@ final class Response
         header('Cache-Control: no-store');
         if ($this->location !== null) {
             header('Location: ' . $this->location);
+        }
+        if ($this->contentDisposition !== null) {
+            header('Content-Disposition: ' . $this->contentDisposition);
+            header('Content-Length: ' . strlen($this->body));
         }
         echo $this->body;
     }

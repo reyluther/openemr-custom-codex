@@ -7,8 +7,8 @@ namespace QSystem3\Tests\Unit;
 use PHPUnit\Framework\TestCase;
 use QSystem3\Repository\AsrRepository;
 use QSystem3\Service\AsrService;
+use QSystem3\Service\AsrOdtGenerator;
 use QSystem3\Tests\Support\FakeDatabaseAdapter;
-use QSystem3\View\AsrView;
 use QSystem3\View\DoctorView;
 use QSystem3\View\SecretaryView;
 
@@ -46,16 +46,29 @@ final class AsrTest extends TestCase
         self::assertSame('Latex allergy', $record['special_instructions']);
     }
 
-    public function testPrintableViewIsEditablePrefilledAndEscaped(): void
+    public function testGeneratedOdtPreservesMasterAssetsAndPrefillsSafely(): void
     {
         $record = ['patient_pid' => 3005, 'lname' => 'Santos', 'fname' => 'Ana', 'mname' => 'Maria', 'address' => 'Davao', 'contact_number' => '+639171234567', 'age' => '36', 'sex' => 'Female', 'marital_status' => 'Married', 'date_of_birth' => '1990-02-03', 'patient_type' => 'Previous', 'procedure_name' => '<b>Arthroscopy</b>', 'special_instructions' => '<script>alert(1)</script>', 'provider_name' => 'Rey Itchon'];
-        $html = (new AsrView())->document($record);
-        self::assertStringContainsString('AMBULATORY SURGICAL RECORD', $html);
-        self::assertStringContainsString('value="Santos"', $html);
-        self::assertStringContainsString('value="Married"', $html);
-        self::assertStringContainsString('onclick="window.print()"', $html);
-        self::assertStringContainsString('&lt;b&gt;Arthroscopy&lt;/b&gt;', $html);
-        self::assertStringNotContainsString('<script>alert(1)</script>', $html);
+        $template = dirname(__DIR__, 3) . '/docs/asr.odt';
+        $document = (new AsrOdtGenerator($template))->generate($record);
+        $temporary = tempnam(sys_get_temp_dir(), 'asr-test-');
+        self::assertNotFalse($temporary);
+        file_put_contents($temporary, $document);
+        $master = new \ZipArchive(); $generated = new \ZipArchive();
+        self::assertTrue($master->open($template)); self::assertTrue($generated->open($temporary));
+        $xml = $generated->getFromName('content.xml');
+        self::assertIsString($xml);
+        self::assertStringContainsString('Santos', $xml);
+        self::assertStringContainsString('Married', $xml);
+        self::assertStringContainsString('&lt;b&gt;Arthroscopy&lt;/b&gt;', $xml);
+        self::assertStringNotContainsString('<script>alert(1)</script>', $xml);
+        self::assertStringNotContainsString('MATEO', $xml);
+        self::assertStringNotContainsString('JOFREY D. ANG', $xml);
+        self::assertStringNotContainsString('KNEE SWELLING BILATERAL', $xml);
+        self::assertSame($master->getFromName('styles.xml'), $generated->getFromName('styles.xml'));
+        self::assertSame($master->getFromName('Pictures/1000000100000084000000844EE2E8E8.png'), $generated->getFromName('Pictures/1000000100000084000000844EE2E8E8.png'));
+        self::assertSame($master->getFromName('Pictures/10000001000001C80000001AF682A819.png'), $generated->getFromName('Pictures/10000001000001C80000001AF682A819.png'));
+        $master->close(); $generated->close(); unlink($temporary);
     }
 
     public function testPrintButtonsAppearOnlyForDvmcAscRows(): void
