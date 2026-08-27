@@ -74,6 +74,7 @@ final class AsrOdtGenerator
         foreach ($simple as $sample => $replacement) {
             $xml = $this->replace($xml, $this->escape($sample), $this->escape($replacement));
         }
+        $xml = $this->replaceWriteInRows($xml, $record);
         $xml = $this->replace($xml, 'Type: 󠅷󠅷', 'Type: ☐');
         $xml = $this->replace($xml, 'New 󠅷󠅷 Previous', 'New ☐ Previous');
         $address = trim((string)($record['address'] ?? ''));
@@ -85,12 +86,53 @@ final class AsrOdtGenerator
         $xml = $this->replace($xml, '<text:span text:style-name="T3"><text:tab/> <text:s text:c="19"/>Type:', '<text:span text:style-name="T3"><text:tab/>Type:');
         $typeField = '<text:span text:style-name="T3"><text:tab/>Type: ☐</text:span><text:span text:style-name="T10"> </text:span><text:span text:style-name="T3">New ☐ Previous</text:span>';
         $xml = $this->replace($xml, $typeField, '<text:span text:style-name="T3"><text:tab/></text:span><text:span text:style-name="T6">Type: ☐ New ☐ Previous</text:span>');
-        $xml = $this->replace($xml, 'Age: <text:s text:c="12"/>Sex:', 'Age: ' . $this->fixed((string)($record['age'] ?? ''), 12) . 'Sex:');
-        $xml = $this->replace($xml, 'Sex: <text:s text:c="12"/>Civil Status:', 'Sex: ' . $this->fixed((string)($record['sex'] ?? ''), 12) . 'Civil Status:');
-        $xml = $this->replace($xml, 'Civil Status: <text:s text:c="11"/>Weight:', 'Civil Status: ' . $this->fixed((string)($record['marital_status'] ?? ''), 11) . 'Weight:');
-        $xml = $this->replace($xml, 'Date of Birth:</text:span>', 'Date of Birth: ' . $this->compact((string)($record['date_of_birth'] ?? '')) . '</text:span>');
         $xml = $this->replace($xml, '<text:p text:style-name="P22" loext:marker-style-name="T42"/>', '');
         return $xml;
+    }
+
+    private function replaceWriteInRows(string $xml, array $record): string
+    {
+        $gap = '<text:span text:style-name="T3"><text:s text:c="2"/></text:span>';
+        $age = '<text:p text:style-name="P2" loext:marker-style-name="T2">'
+            . '<text:span text:style-name="T3">Age:</text:span>' . $this->underline((string)($record['age'] ?? ''), 4) . $gap
+            . '<text:span text:style-name="T3">Sex:</text:span>' . $this->underline((string)($record['sex'] ?? ''), 4) . $gap
+            . '<text:span text:style-name="T3">Civil Status:</text:span>' . $this->underline((string)($record['marital_status'] ?? ''), 4) . $gap
+            . '<text:span text:style-name="T3">Weight:</text:span>' . $this->underline('', 8)
+            . '<text:span text:style-name="T3"> kg</text:span>' . $gap
+            . '<text:span text:style-name="T3">Height:</text:span>' . $this->underline('', 8) . $gap
+            . '<text:span text:style-name="T3">Date of Birth:</text:span>' . $this->underline((string)($record['date_of_birth'] ?? ''), 2)
+            . '</text:p>';
+        $vitals = '<text:p text:style-name="P2" loext:marker-style-name="T2">'
+            . '<text:span text:style-name="T3">Vital Signs: BP:</text:span>' . $this->underline('', 7)
+            . '<text:span text:style-name="T3">/</text:span>' . $this->underline('', 7) . $gap
+            . '<text:span text:style-name="T3">HR:</text:span>' . $this->underline('', 8) . $gap
+            . '<text:span text:style-name="T3">RR:</text:span>' . $this->underline('', 8) . $gap
+            . '<text:span text:style-name="T3">Temp.:</text:span>' . $this->underline('', 8)
+            . '<text:span text:style-name="T3">°C</text:span>' . $gap
+            . '<text:span text:style-name="T3">Date:</text:span>' . $this->underline('', 12) . $gap
+            . '<text:span text:style-name="T3">Time:</text:span>' . $this->underline('', 10)
+            . '</text:p>';
+        $chief = '<text:p text:style-name="P2" loext:marker-style-name="T2">'
+            . '<text:span text:style-name="T3">Chief Complaint:</text:span>' . $this->underline('', 55) . $gap
+            . '<text:span text:style-name="T3">Allergies:</text:span>' . $this->underline('', 25)
+            . '<text:span text:style-name="T15"> ☐ NA</text:span>'
+            . '</text:p>';
+        $xml = $this->replaceParagraphContaining($xml, 'Age:', $age);
+        $xml = $this->replaceParagraphContaining($xml, 'Vital Signs: BP:', $vitals);
+        return $this->replaceParagraphContaining($xml, 'Chief Complaint:', $chief);
+    }
+
+    private function underline(string $value, int $blankCount): string
+    {
+        return '<text:span text:style-name="T2">' . $this->escape(trim($value)) . '<text:s text:c="' . $blankCount . '"/></text:span>';
+    }
+
+    private function replaceParagraphContaining(string $xml, string $needle, string $replacement): string
+    {
+        $pattern = '#<text:p text:style-name="P2"[^>]*>(?:(?!</text:p>).)*' . preg_quote($needle, '#') . '(?:(?!</text:p>).)*</text:p>#s';
+        $result = preg_replace($pattern, $replacement, $xml, 1, $count);
+        if (!is_string($result) || $count !== 1) throw new RuntimeException('ASR write-in row was not found.');
+        return $result;
     }
 
     private function removeOverflowSignatureRow(string $xml): string
@@ -107,15 +149,6 @@ final class AsrOdtGenerator
         $result = preg_replace($pattern, '', $xml, 1, $count);
         if (!is_string($result) || $count !== 1) throw new RuntimeException('ASR final blank order row was not found.');
         return $result;
-    }
-
-    private function fixed(string $value, int $width): string
-    {
-        $value = mb_substr(trim($value), 0, $width);
-        // In the template font, an average printed character occupies about
-        // twice the horizontal space of a regular blank.
-        $spaces = max(1, $width - (2 * mb_strlen($value)));
-        return $this->compact($value) . '<text:s text:c="' . $spaces . '"/>';
     }
 
     private function compact(string $value): string
