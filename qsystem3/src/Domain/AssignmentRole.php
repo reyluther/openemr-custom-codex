@@ -8,11 +8,12 @@ final class AssignmentRole
 {
     public const SECRETARY = 'secretary';
     public const PROVIDER = 'provider';
+    public const ASC_NURSE = 'asc_nurse';
     public const ADMINISTRATOR = 'administrator';
 
     public static function all(): array
     {
-        return [self::SECRETARY, self::PROVIDER, self::ADMINISTRATOR];
+        return [self::SECRETARY, self::PROVIDER, self::ASC_NURSE, self::ADMINISTRATOR];
     }
 
     public static function requireValid(string $role): string

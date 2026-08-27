@@ -42,6 +42,9 @@ use QSystem3\PublicFlow\IntakeValidator;
 use QSystem3\Service\OpenEmrPatientCreator;
 use QSystem3\Service\PendingPatientWorkflowService;
 use QSystem3\View\PendingAdminView;
+use QSystem3\Controller\AscController;
+use QSystem3\Repository\AscQueueRepository;
+use QSystem3\View\AscView;
 
 $request = Request::fromGlobals();
 $authorization = new OpenEmrAclAuthorization();
@@ -51,9 +54,9 @@ $locations = new LocationRepository($database);
 $assignments = new UserLocationRepository($database);
 $locationContext = new LocationContext($assignments);
 $facilityRoute = null;
-if (preg_match('#^/qsystem3/([a-z0-9-]+)/(doctor|secretary)(/.*)?$#', $request->path, $matches)) {
+if (preg_match('#^/qsystem3/([a-z0-9-]+)/(doctor|secretary|asc)(/.*)?$#', $request->path, $matches)) {
     $facilityRoute = $locations->findByCode($matches[1]);
-    $role = $matches[2] === 'doctor' ? 'provider' : 'secretary';
+    $role = match ($matches[2]) { 'doctor' => 'provider', 'secretary' => 'secretary', 'asc' => 'asc_nurse' };
     $username = trim((string)($_SESSION['authUser'] ?? ''));
     if ($facilityRoute === null || $username === '') {
         Response::text('Facility route is not authorized.', 403)->send();
@@ -66,7 +69,7 @@ if (preg_match('#^/qsystem3/([a-z0-9-]+)/(doctor|secretary)(/.*)?$#', $request->
         exit;
     }
     $suffix = $matches[3] ?? '';
-    $base = $matches[2] === 'doctor' ? '/qsystem3/doctor' : '/qsystem3/secretary';
+    $base = match ($matches[2]) { 'doctor' => '/qsystem3/doctor', 'secretary' => '/qsystem3/secretary', 'asc' => '/qsystem3/asc' };
     $request = new Request($request->method, $base . $suffix, $request->query, $request->post);
 }
 $eligibility = new OpenEmrStaffEligibility($database);
@@ -94,7 +97,8 @@ $doctor = new DoctorController($authorization, $locationContext, new ProviderQue
     $queueWorkflow, new DoctorView());
 $pendingAdmin = new PendingAdminController($authorization,$locationContext,new PendingAdminRepository($database),
     new PendingPatientWorkflowService($database,new PublicIntakeRepository($database),$queueEntries,new OpenEmrPatientCreator()),new IntakeValidator(),new PendingAdminView());
-$router = new Router($authorization, $secretary, $staffHome, $admin, new LocationSelectionController($locationContext), $doctor, $pendingAdmin);
+$asc = new AscController($authorization, $locationContext, new AscQueueRepository($database), new AscView());
+$router = new Router($authorization, $secretary, $staffHome, $admin, new LocationSelectionController($locationContext), $doctor, $pendingAdmin, $asc);
 
 try {
     $response = $router->dispatch($request);

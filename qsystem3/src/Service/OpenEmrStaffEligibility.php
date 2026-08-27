@@ -38,6 +38,7 @@ final class OpenEmrStaffEligibility
         $permission = match ($role) {
             AssignmentRole::PROVIDER => 'provider_queue',
             AssignmentRole::SECRETARY => 'secretary',
+            AssignmentRole::ASC_NURSE => 'secretary',
             AssignmentRole::ADMINISTRATOR => 'audit',
         };
         if (!(bool)($this->permission)($username, 'access') || !(bool)($this->permission)($username, $permission)) {
@@ -46,6 +47,7 @@ final class OpenEmrStaffEligibility
         $requiredGroup = match ($role) {
             AssignmentRole::PROVIDER => 'qsystem_doctors',
             AssignmentRole::SECRETARY => 'qsystem_secretaries',
+            AssignmentRole::ASC_NURSE => 'qsystem_secretaries',
             AssignmentRole::ADMINISTRATOR => 'qsystem_auditors',
         };
         $membership = $this->database->fetchOne(
@@ -61,7 +63,7 @@ final class OpenEmrStaffEligibility
         if ($role === AssignmentRole::PROVIDER && ((int)$user['authorized'] !== 1 || (int)$user['calendar'] !== 1)) {
             throw new \InvalidArgumentException('Provider assignments require authorized provider and calendar configuration.');
         }
-        if ($role === AssignmentRole::SECRETARY && ((int)$user['authorized'] === 1 || (int)$user['calendar'] === 1)) {
+        if (in_array($role, [AssignmentRole::SECRETARY, AssignmentRole::ASC_NURSE], true) && ((int)$user['authorized'] === 1 || (int)$user['calendar'] === 1)) {
             throw new \InvalidArgumentException('Secretary assignments require a non-provider, non-calendar account.');
         }
         return $user;
@@ -70,8 +72,8 @@ final class OpenEmrStaffEligibility
     public function eligible(string $role): array
     {
         $role=AssignmentRole::requireValid($role);
-        $group=match($role){AssignmentRole::PROVIDER=>'qsystem_doctors',AssignmentRole::SECRETARY=>'qsystem_secretaries',AssignmentRole::ADMINISTRATOR=>'qsystem_auditors'};
-        $capability=$role===AssignmentRole::PROVIDER?'u.authorized=1 AND u.calendar=1':($role===AssignmentRole::SECRETARY?'u.authorized=0 AND u.calendar=0':'1=1');
+        $group=match($role){AssignmentRole::PROVIDER=>'qsystem_doctors',AssignmentRole::SECRETARY,AssignmentRole::ASC_NURSE=>'qsystem_secretaries',AssignmentRole::ADMINISTRATOR=>'qsystem_auditors'};
+        $capability=$role===AssignmentRole::PROVIDER?'u.authorized=1 AND u.calendar=1':(in_array($role,[AssignmentRole::SECRETARY,AssignmentRole::ASC_NURSE],true)?'u.authorized=0 AND u.calendar=0':'1=1');
         return $this->database->fetchAll(
             "SELECT DISTINCT u.id,u.username,u.fname,u.lname,u.active,u.authorized,u.calendar
              FROM users u JOIN gacl_aro a ON a.section_value='users' AND BINARY a.value=BINARY u.username

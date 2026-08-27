@@ -11,6 +11,7 @@ use QSystem3\Controller\AdminController;
 use QSystem3\Controller\LocationSelectionController;
 use QSystem3\Controller\DoctorController;
 use QSystem3\Controller\PendingAdminController;
+use QSystem3\Controller\AscController;
 
 final class Router
 {
@@ -22,6 +23,7 @@ final class Router
         private readonly ?LocationSelectionController $locationSelection = null,
         private readonly ?DoctorController $doctor = null,
         private readonly ?PendingAdminController $pendingAdmin = null,
+        private readonly ?AscController $asc = null,
     ) {
     }
 
@@ -72,6 +74,8 @@ final class Router
         if(isset($doctorRoutes[$request->path]))return $this->doctor?->{$doctorRoutes[$request->path]}($request)??Response::text('qsystem3 provider service is unavailable.',503);
         $pendingRoutes=['/qsystem3/secretary/pending-admin'=>'list','/qsystem3/secretary/pending-review'=>'review','/qsystem3/secretary/pending-edit'=>'edit','/qsystem3/secretary/pending-resolve'=>'resolve'];
         if(isset($pendingRoutes[$request->path]))return $this->pendingAdmin?->{$pendingRoutes[$request->path]}($request)??Response::text('qsystem3 pending service is unavailable.',503);
+        $ascRoutes=['/qsystem3/asc'=>'dashboard','/qsystem3/asc/'=>'dashboard','/qsystem3/asc/revision'=>'revision'];
+        if(isset($ascRoutes[$request->path]))return $this->asc?->{$ascRoutes[$request->path]}($request)??Response::text('qsystem3 ASC service is unavailable.',503);
 
         return Response::text('qsystem3 route not found.', 404);
     }

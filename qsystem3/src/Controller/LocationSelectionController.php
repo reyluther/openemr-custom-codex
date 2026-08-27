@@ -23,7 +23,7 @@ final class LocationSelectionController
         try {
             if ($username === '' || $locationId === false) { throw new \InvalidArgumentException(); }
             $this->context->select($username, $role, (int)$locationId);
-            $target = $role === 'secretary' ? '/qsystem3/secretary' : ($role === 'provider' ? '/qsystem3/doctor' : '/qsystem3/');
+            $target = $role === 'secretary' ? '/qsystem3/secretary' : ($role === 'provider' ? '/qsystem3/doctor' : ($role === 'asc_nurse' ? '/qsystem3/asc' : '/qsystem3/'));
             return Response::redirect($target);
         } catch (\Throwable) { return Response::text('Clinic location is not authorized.', 403); }
     }
