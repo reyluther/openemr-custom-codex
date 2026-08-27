@@ -49,6 +49,8 @@ final class RouterTest extends TestCase
         self::assertSame(503, $this->statusOf($router->dispatch(new Request('GET', '/qsystem3/doctor/revision', [], []))));
         self::assertSame(503, $this->statusOf($router->dispatch(new Request('GET', '/qsystem3/secretary/revision', [], []))));
         self::assertSame(503, $this->statusOf($router->dispatch(new Request('GET', '/qsystem3/asc', [], []))));
+        self::assertSame(503, $this->statusOf($router->dispatch(new Request('GET', '/qsystem3/doctor/asr', ['queue_id' => 1], []))));
+        self::assertSame(503, $this->statusOf($router->dispatch(new Request('GET', '/qsystem3/secretary/asr', ['queue_id' => 1], []))));
     }
 
     private function statusOf(object $response): int

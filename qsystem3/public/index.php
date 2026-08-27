@@ -45,6 +45,10 @@ use QSystem3\View\PendingAdminView;
 use QSystem3\Controller\AscController;
 use QSystem3\Repository\AscQueueRepository;
 use QSystem3\View\AscView;
+use QSystem3\Controller\AsrController;
+use QSystem3\Repository\AsrRepository;
+use QSystem3\Service\AsrService;
+use QSystem3\View\AsrView;
 
 $request = Request::fromGlobals();
 $authorization = new OpenEmrAclAuthorization();
@@ -98,7 +102,9 @@ $doctor = new DoctorController($authorization, $locationContext, new ProviderQue
 $pendingAdmin = new PendingAdminController($authorization,$locationContext,new PendingAdminRepository($database),
     new PendingPatientWorkflowService($database,new PublicIntakeRepository($database),$queueEntries,new OpenEmrPatientCreator()),new IntakeValidator(),new PendingAdminView());
 $asc = new AscController($authorization, $locationContext, new AscQueueRepository($database), new AscView());
-$router = new Router($authorization, $secretary, $staffHome, $admin, new LocationSelectionController($locationContext), $doctor, $pendingAdmin, $asc);
+$providerScope = new ProviderQueueScope($authorization, $assignments, $database);
+$asr = new AsrController($authorization, $locationContext, $providerScope, new AsrService(new AsrRepository($database)), new AsrView());
+$router = new Router($authorization, $secretary, $staffHome, $admin, new LocationSelectionController($locationContext), $doctor, $pendingAdmin, $asc, $asr);
 
 try {
     $response = $router->dispatch($request);
