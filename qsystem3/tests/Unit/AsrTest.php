@@ -60,6 +60,11 @@ final class AsrTest extends TestCase
         self::assertIsString($xml);
         self::assertStringContainsString('Santos', $xml);
         self::assertStringContainsString('Married', $xml);
+        self::assertStringContainsString('Hospital No.:</text:span>', $xml);
+        self::assertStringContainsString('Type: ☐', $xml);
+        self::assertStringContainsString('New ☐ Previous', $xml);
+        self::assertStringNotContainsString('_GoBack', $xml);
+        self::assertStringNotContainsString('text:style-name="P22"', $xml);
         self::assertStringContainsString('&lt;b&gt;Arthroscopy&lt;/b&gt;', $xml);
         self::assertStringNotContainsString('<script>alert(1)</script>', $xml);
         self::assertStringNotContainsString('MATEO', $xml);
