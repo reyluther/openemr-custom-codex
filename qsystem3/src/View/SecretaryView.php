@@ -163,7 +163,7 @@ final class SecretaryView
 
     private function layout(string $title, string $active, string $content): string
     {
-        $links = ['dashboard' => ['/qsystem3/secretary', 'Dashboard'], 'queues' => ['/qsystem3/secretary/queues', 'Queues'], 'pending' => ['/qsystem3/secretary/pending-admin', 'Pending'], 'patients' => ['/qsystem3/secretary/patients', 'Patient search']];
+        $links = ['dashboard' => [$this->path(''), 'Dashboard'], 'queues' => [$this->path('/queues'), 'Queues'], 'pending' => [$this->path('/pending-admin'), 'Pending'], 'patients' => [$this->path('/patients'), 'Patient search']];
         $nav = '';
         foreach ($links as $key => [$href, $label]) {
             $nav .= '<a href="' . $href . '"' . ($active === $key ? ' aria-current="page" class="active"' : '') . '>' . $label . '</a>';
@@ -183,12 +183,13 @@ final class SecretaryView
         }
         return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' .
             '<title>' . Escaper::html($title) . ' · qsystem3</title><link rel="stylesheet" href="/qsystem3/public/assets/secretary.css"></head>' .
-            '<body><a class="skip-link" href="#main-content">Skip to content</a><header class="app-header"><a class="brand" href="/qsystem3/secretary"><span>Q3</span><strong>Queue System</strong></a>' .
+            '<body><a class="skip-link" href="#main-content">Skip to content</a><header class="app-header"><a class="brand" href="'.Escaper::attribute($this->path('')).'"><span>Q3</span><strong>Queue System</strong></a>' .
             '<nav aria-label="Secretary navigation">' . $nav . '</nav><div class="role-label">Secretary · Read only</div></header>' .
-            '<main id="main-content" class="page-shell">' . $location . $content . '</main><footer>qsystem3 staff workspace · Patient-summary access is audited</footer>'.$this->autoRefresh('/qsystem3/secretary/revision').'</body></html>';
+            '<main id="main-content" class="page-shell">' . $location . $content . '</main><footer>qsystem3 staff workspace · Patient-summary access is audited</footer>'.$this->autoRefresh($this->path('/revision')).'</body></html>';
     }
 
     private function autoRefresh(string$endpoint):string{return'<script src="/qsystem3/public/assets/queue-refresh.js" data-endpoint="'.Escaper::attribute($endpoint).'" defer></script>';}
+    private function path(string$suffix):string{$code=$this->selectedLocation['location_code']??null;return'/qsystem3'.(is_string($code)&&$code!==''?'/'.$code:'').'/secretary'.$suffix;}
 
     private function queueTable(array $rows): string
     {

@@ -64,6 +64,13 @@ final class SecretaryQueueRepositoryTest extends TestCase
         self::assertStringContainsString('src="/qsystem3/public/assets/queue-refresh.js"',$html);
         self::assertStringContainsString('data-endpoint="/qsystem3/secretary/revision"',$html);
     }
+    public function testSecretaryNavigationPreservesFacilityCode():void
+    {
+        $view=new SecretaryView();$location=['location_id'=>6,'location_code'=>'dvmc','display_name'=>'DVMC'];$view->setLocationContext([$location],$location);$html=$view->queues([],[$location],[],[]);
+        self::assertStringContainsString('href="/qsystem3/dvmc/secretary"',$html);
+        self::assertStringContainsString('href="/qsystem3/dvmc/secretary/queues"',$html);
+        self::assertStringContainsString('data-endpoint="/qsystem3/dvmc/secretary/revision"',$html);
+    }
 
     public function testSecretaryRevisionScopesQueueAndPendingQueries():void
     {

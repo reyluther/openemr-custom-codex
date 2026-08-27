@@ -41,6 +41,13 @@ final class DoctorInterfaceTest extends TestCase
         self::assertStringContainsString('data-endpoint="/qsystem3/doctor/revision"',$html);
         $script=file_get_contents(dirname(__DIR__,2).'/public/assets/queue-refresh.js');self::assertStringContainsString('setInterval(poll, 3000)',$script);self::assertStringContainsString("document.querySelector('details[open]')",$script);
     }
+    public function testDoctorNavigationPreservesFacilityCode():void
+    {
+        $location=['location_id'=>2,'location_code'=>'dvmc','display_name'=>'Clinic'];$html=(new DoctorView())->dashboard([],null,[],[],[],[],[],[$location],$location);
+        self::assertStringContainsString('href="/qsystem3/dvmc/doctor"',$html);
+        self::assertStringContainsString('href="/qsystem3/dvmc/doctor/history"',$html);
+        self::assertStringContainsString('data-endpoint="/qsystem3/dvmc/doctor/revision"',$html);
+    }
 
     public function testWaitingQueueOffersBoundedManualReorderControls():void
     {

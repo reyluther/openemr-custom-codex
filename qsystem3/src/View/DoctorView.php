@@ -10,8 +10,10 @@ use QSystem3\Security\Escaper;
 
 final class DoctorView
 {
+    private ?string$locationCode=null;
     public function dashboard(array $counts,?array $current,array $waiting,array $noResponse,array $lab,array $completed,array $asc,array $locations,array $selected,bool $showAdmin=false):string
     {
+        $this->locationCode=isset($selected['location_code'])?(string)$selected['location_code']:null;
         $cards=['Waiting'=>'waiting','Current'=>'called','No response'=>'no_response','Awaiting lab/X-ray'=>'awaiting_lab_xray','Lab/X-ray returned'=>'lab_xray_returned','Completed today'=>'completed_today','ASC transfers'=>'sent_to_asc'];$html='<section class="page-heading"><div><p class="eyebrow">Provider workspace</p><h1>Doctor queue</h1><p>Active clinic: <strong>'.Escaper::html($selected['display_name']).'</strong></p></div>'.$this->selector($locations,$selected).'</section>';
         $message=trim((string)($_GET['message']??''));if($message!=='')$html.='<div class="notice" role="status">'.Escaper::html($message).'</div>';
         $html.='<section class="metric-grid">';foreach($cards as $label=>$key)$html.='<article class="metric-card"><span>'.Escaper::html($label).'</span><strong>'.(int)($counts[$key]??0).'</strong></article>';$html.='</section>';
@@ -22,6 +24,7 @@ final class DoctorView
 
     public function history(array $rows,array $filters,array $locations,array $selected,bool $showAdmin=false):string
     {
+        $this->locationCode=isset($selected['location_code'])?(string)$selected['location_code']:null;
         $form='<section class="page-heading"><div><p class="eyebrow">Provider workspace</p><h1>Queue history</h1><p>Active clinic: <strong>'.Escaper::html($selected['display_name']).'</strong></p></div>'.$this->selector($locations,$selected).'</section><section class="panel"><form method="get" action="/qsystem3/doctor/history" class="filter-grid"><label>Date<input type="date" name="date" value="'.Escaper::attribute($filters['date']??'').'"></label><label>State<input name="state" maxlength="40" value="'.Escaper::attribute($filters['state']??'').'"></label><label>Event type<input name="event" maxlength="64" value="'.Escaper::attribute($filters['event']??'').'"></label><label>PID or name<input name="search" maxlength="80" value="'.Escaper::attribute($filters['search']??'').'"></label><button type="submit">Filter history</button></form></section>';
         return $this->layout('Doctor history','history',$form.$this->historyTable($rows),$showAdmin);
     }
@@ -58,6 +61,7 @@ final class DoctorView
     private function badges(array$r):string{return((int)($r['senior_snapshot']??0)===1?' <span class="senior-badge">Senior</span>':'').(!empty($r['lab_returned_at'])?' <span class="return-badge">Lab/X-ray returned</span>':'');}
     private function age(mixed$d):string{if(!is_string($d)||$d==='')return'—';try{return(string)(new DateTimeImmutable($d))->diff(new DateTimeImmutable('today'))->y;}catch(\Throwable){return'—';}}
     private function label(string$v):string{return ucwords(str_replace('_',' ',$v));}
-    private function layout(string$title,string$active,string$content,bool$showAdmin=false):string{$admin=$showAdmin?'<a class="button-link" href="/qsystem3/admin/locations" target="_blank" rel="noopener">Admin</a>':'';return'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.Escaper::html($title).' · qsystem3</title><link rel="stylesheet" href="/qsystem3/public/assets/secretary.css"></head><body><a class="skip-link" href="#main-content">Skip to content</a><header class="app-header"><a class="brand" href="/qsystem3/doctor"><span>Q3</span><strong>Queue System</strong></a><nav><a href="/qsystem3/doctor"'.($active==='queue'?' class="active"':'').'>Queue</a><a href="/qsystem3/doctor/history"'.($active==='history'?' class="active"':'').'>History</a>'.$admin.'</nav><div class="role-label">Doctor</div></header><main id="main-content" class="page-shell">'.$content.'</main>'.$this->autoRefresh('/qsystem3/doctor/revision').'</body></html>';}
+    private function layout(string$title,string$active,string$content,bool$showAdmin=false):string{$admin=$showAdmin?'<a class="button-link" href="/qsystem3/admin/locations" target="_blank" rel="noopener">Admin</a>':'';$base=$this->path('');return'<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'.Escaper::html($title).' · qsystem3</title><link rel="stylesheet" href="/qsystem3/public/assets/secretary.css"></head><body><a class="skip-link" href="#main-content">Skip to content</a><header class="app-header"><a class="brand" href="'.Escaper::attribute($base).'"><span>Q3</span><strong>Queue System</strong></a><nav><a href="'.Escaper::attribute($base).'"'.($active==='queue'?' class="active"':'').'>Queue</a><a href="'.Escaper::attribute($this->path('/history')).'"'.($active==='history'?' class="active"':'').'>History</a>'.$admin.'</nav><div class="role-label">Doctor</div></header><main id="main-content" class="page-shell">'.$content.'</main>'.$this->autoRefresh($this->path('/revision')).'</body></html>';}
     private function autoRefresh(string$endpoint):string{return'<script src="/qsystem3/public/assets/queue-refresh.js" data-endpoint="'.Escaper::attribute($endpoint).'" defer></script>';}
+    private function path(string$suffix):string{return'/qsystem3'.($this->locationCode!==null?'/'.$this->locationCode:'').'/doctor'.$suffix;}
 }

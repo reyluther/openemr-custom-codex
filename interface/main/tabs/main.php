@@ -53,9 +53,18 @@ try {
             $showQsystem = true;
         }
     } elseif ($qsystemAccess && $qsystemGacl->acl_check('qsystem3', 'provider_queue', 'users', $qsystemUsername) === true) {
-        $qsystemUrl = $GLOBALS['webroot'] . '/qsystem3/doctor';
-        $qsystemTitle = 'Open QSystem doctor queue in a new tab';
-        $showQsystem = true;
+        $qsystemLocation = sqlQuery(
+            "SELECT l.location_code FROM qsystem3_user_locations ul
+             JOIN qsystem3_locations l ON l.id = ul.location_id AND l.active = 1
+             WHERE ul.username = ? AND ul.assignment_role = 'provider' AND ul.active = 1
+             ORDER BY l.display_order, l.id LIMIT 1",
+            [$qsystemUsername]
+        );
+        if (!empty($qsystemLocation['location_code'])) {
+            $qsystemUrl = $GLOBALS['webroot'] . '/qsystem3/' . rawurlencode($qsystemLocation['location_code']) . '/doctor';
+            $qsystemTitle = 'Open QSystem doctor queue in a new tab';
+            $showQsystem = true;
+        }
     }
 } catch (Throwable) {
     $showQsystem = false;
