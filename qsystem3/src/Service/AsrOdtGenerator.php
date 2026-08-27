@@ -76,12 +76,19 @@ final class AsrOdtGenerator
         }
         $xml = $this->replace($xml, 'Type: 󠅷󠅷', 'Type: ☐');
         $xml = $this->replace($xml, 'New 󠅷󠅷 Previous', 'New ☐ Previous');
-        $xml = $this->replace($xml, 'Address: <text:tab/>', 'Address: ' . $this->escape((string)($record['address'] ?? '')) . '<text:tab/>');
-        $xml = $this->replace($xml, 'Contact No.: </text:span>', 'Contact No.: ' . $this->escape((string)($record['contact_number'] ?? '')) . '</text:span>');
+        $address = trim((string)($record['address'] ?? ''));
+        $addressBlank = 'Address: <text:tab/><text:tab/><text:tab/><text:tab/><text:tab/><text:tab/> <text:s text:c="3"/>';
+        $addressTabs = max(1, 6 - (int)ceil(mb_strlen($address) / 12));
+        $xml = $this->replace($xml, $addressBlank, 'Address: ' . $this->compact($address) . str_repeat('<text:tab/>', $addressTabs) . ' <text:s text:c="3"/>');
+        $contactBlank = 'Contact No.: </text:span><text:span text:style-name="T9"><text:tab/></text:span>';
+        $xml = $this->replace($xml, $contactBlank, 'Contact No.: ' . $this->compact((string)($record['contact_number'] ?? '')) . '</text:span><text:span text:style-name="T9"/>');
+        $xml = $this->replace($xml, '<text:span text:style-name="T3"><text:tab/> <text:s text:c="19"/>Type:', '<text:span text:style-name="T3"><text:tab/>Type:');
+        $typeField = '<text:span text:style-name="T3"><text:tab/>Type: ☐</text:span><text:span text:style-name="T10"> </text:span><text:span text:style-name="T3">New ☐ Previous</text:span>';
+        $xml = $this->replace($xml, $typeField, '<text:span text:style-name="T3"><text:tab/></text:span><text:span text:style-name="T6">Type: ☐ New ☐ Previous</text:span>');
         $xml = $this->replace($xml, 'Age: <text:s text:c="12"/>Sex:', 'Age: ' . $this->fixed((string)($record['age'] ?? ''), 12) . 'Sex:');
         $xml = $this->replace($xml, 'Sex: <text:s text:c="12"/>Civil Status:', 'Sex: ' . $this->fixed((string)($record['sex'] ?? ''), 12) . 'Civil Status:');
         $xml = $this->replace($xml, 'Civil Status: <text:s text:c="11"/>Weight:', 'Civil Status: ' . $this->fixed((string)($record['marital_status'] ?? ''), 11) . 'Weight:');
-        $xml = $this->replace($xml, 'Date of Birth:</text:span>', 'Date of Birth: ' . $this->escape((string)($record['date_of_birth'] ?? '')) . '</text:span>');
+        $xml = $this->replace($xml, 'Date of Birth:</text:span>', 'Date of Birth: ' . $this->compact((string)($record['date_of_birth'] ?? '')) . '</text:span>');
         $xml = $this->replace($xml, '<text:p text:style-name="P22" loext:marker-style-name="T42"/>', '');
         return $xml;
     }
@@ -105,8 +112,15 @@ final class AsrOdtGenerator
     private function fixed(string $value, int $width): string
     {
         $value = mb_substr(trim($value), 0, $width);
-        $spaces = max(1, $width - mb_strlen($value));
-        return $this->escape($value) . '<text:s text:c="' . $spaces . '"/>';
+        // In the template font, an average printed character occupies about
+        // twice the horizontal space of a regular blank.
+        $spaces = max(1, $width - (2 * mb_strlen($value)));
+        return $this->compact($value) . '<text:s text:c="' . $spaces . '"/>';
+    }
+
+    private function compact(string $value): string
+    {
+        return '<text:span text:style-name="T5">' . $this->escape(trim($value)) . '</text:span>';
     }
 
     private function escape(string $value): string
