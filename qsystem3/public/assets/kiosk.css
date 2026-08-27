@@ -1,13 +1,12 @@
 :root{color-scheme:light;--ink:#123047;--muted:#607584;--blue:#006b88;--sky:#e7f7fb;--gold:#ffca58;--paper:#f5f8fa;--white:#fff;--shadow:0 12px 32px rgba(18,48,71,.12)}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:linear-gradient(145deg,#edf8fa 0,#f8fafb 48%,#e9f1f4 100%);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-rows:auto 1fr auto}
-header{display:flex;align-items:center;justify-content:space-between;padding:2rem 4vw;background:var(--white);border-bottom:5px solid var(--blue);box-shadow:var(--shadow)}
+header{padding:2rem 4vw;background:var(--white);border-bottom:5px solid var(--blue);box-shadow:var(--shadow)}
 h1,h2,p{margin:0}h1{font-size:clamp(2rem,4vw,4rem);line-height:1.05}.eyebrow{color:var(--blue);font-weight:800;letter-spacing:.16em;text-transform:uppercase;margin-bottom:.4rem}
-button{border:2px solid var(--blue);border-radius:999px;background:var(--white);color:var(--blue);font:inherit;font-weight:800;padding:.9rem 1.35rem;cursor:pointer}button.enabled{background:var(--blue);color:var(--white)}
 main{padding:3vw 4vw;display:grid;gap:3vw}.calling,.queue{background:rgba(255,255,255,.86);border-radius:1.5rem;padding:clamp(1.3rem,3vw,2.5rem);box-shadow:var(--shadow)}
 h2{font-size:clamp(1.5rem,3vw,2.5rem);margin-bottom:1.25rem}.calling h2{color:#9b5b00}.calling-grid,.queue-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:1rem}
 .patient-card{display:flex;flex-direction:column;gap:.45rem;background:var(--sky);border-left:8px solid var(--blue);border-radius:1rem;padding:1.2rem 1.4rem}.patient-card strong{font-size:clamp(1.35rem,2.4vw,2.2rem)}.patient-card span{color:var(--muted);font-size:1.05rem;font-weight:700}.patient-card.prominent{background:#fff4d8;border-color:var(--gold);animation:pulse 1.8s ease-in-out 2}.patient-card.prominent strong{font-size:clamp(1.8rem,3.8vw,3.5rem)}.patient-card.prominent span{color:#8a5100}
 .empty{color:var(--muted);font-size:1.2rem;padding:.5rem}footer{display:flex;justify-content:space-between;padding:1rem 4vw;background:var(--ink);color:var(--white);font-weight:700}.online::before,.offline::before{content:"";display:inline-block;width:.7em;height:.7em;border-radius:50%;margin-right:.5em;background:#62dc9a}.offline::before{background:#ffca58}
 @keyframes pulse{50%{transform:scale(1.015);box-shadow:0 0 0 8px rgba(255,202,88,.24)}}
-@media (max-width:600px){header{align-items:flex-start;gap:1rem;padding:1.25rem}header button{padding:.65rem .9rem}main{padding:1rem}.calling,.queue{padding:1.2rem}footer{padding:1rem 1.25rem}}
+@media (max-width:600px){header{padding:1.25rem}main{padding:1rem}.calling,.queue{padding:1.2rem}footer{padding:1rem 1.25rem}}
 @media (prefers-reduced-motion:reduce){.patient-card.prominent{animation:none}}

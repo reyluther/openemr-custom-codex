@@ -44,7 +44,7 @@ final class KioskTest extends TestCase
     {
         $html = (new KioskView())->page(['location_code' => 'dvmc', 'display_name' => 'DVMC Bone and Joints']);
         self::assertStringContainsString('/qsystem3/dvmc/kiosk/data', $html);
-        self::assertStringContainsString('Enable Chime', $html);
+        self::assertStringNotContainsString('Enable Chime', $html);
         self::assertStringNotContainsString('display_name_snapshot', $html);
     }
 
@@ -61,5 +61,6 @@ final class KioskTest extends TestCase
         self::assertStringContainsString('identity.textContent', $javascript);
         self::assertStringNotContainsString('innerHTML', $javascript);
         self::assertStringContainsString('setInterval(refresh, 3000)', $javascript);
+        self::assertStringContainsString('enableAudio();', $javascript);
     }
 }

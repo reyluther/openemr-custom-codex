@@ -6,7 +6,6 @@
   const callingList = document.getElementById('calling-list');
   const queueList = document.getElementById('queue-list');
   const status = document.getElementById('connection-status');
-  const button = document.getElementById('enable-chime');
   const clock = document.getElementById('clock');
   let audioContext = null;
   let initialized = false;
@@ -48,6 +47,13 @@
     });
   };
 
+  const enableAudio = async () => {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
+    audioContext ||= new AudioContext();
+    try { await audioContext.resume(); } catch (_) { /* A user gesture may still be required. */ }
+  };
+
   const render = (patients) => {
     const called = patients.filter((patient) => patient.called);
     const queued = patients.filter((patient) => !patient.called);
@@ -74,19 +80,9 @@
     }
   };
 
-  button.addEventListener('click', async () => {
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) {
-      button.textContent = 'Chime unavailable';
-      button.disabled = true;
-      return;
-    }
-    audioContext ||= new AudioContext();
-    await audioContext.resume();
-    chime();
-    button.textContent = 'Chime Enabled';
-    button.classList.add('enabled');
-  });
+  enableAudio();
+  document.addEventListener('pointerdown', enableAudio, { once: true });
+  document.addEventListener('keydown', enableAudio, { once: true });
 
   const updateClock = () => { clock.textContent = new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
   updateClock();
