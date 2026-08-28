@@ -13,6 +13,7 @@ use QSystem3\Controller\DoctorController;
 use QSystem3\Controller\PendingAdminController;
 use QSystem3\Controller\AscController;
 use QSystem3\Controller\AsrController;
+use QSystem3\Controller\OrTechController;
 
 final class Router
 {
@@ -26,6 +27,7 @@ final class Router
         private readonly ?PendingAdminController $pendingAdmin = null,
         private readonly ?AscController $asc = null,
         private readonly ?AsrController $asr = null,
+        private readonly ?OrTechController $orTech = null,
     ) {
     }
 
@@ -80,6 +82,7 @@ final class Router
         if($request->path==='/qsystem3/secretary/asr')return $this->asr?->secretary($request)??Response::text('qsystem3 ASR service is unavailable.',503);
         $ascRoutes=['/qsystem3/asc'=>'dashboard','/qsystem3/asc/'=>'dashboard','/qsystem3/asc/revision'=>'revision'];
         if(isset($ascRoutes[$request->path]))return $this->asc?->{$ascRoutes[$request->path]}($request)??Response::text('qsystem3 ASC service is unavailable.',503);
+        if($request->path==='/qsystem3/asc/or-tech')return $this->orTech?->asc($request)??Response::text('qsystem3 OR Tech service is unavailable.',503);
 
         return Response::text('qsystem3 route not found.', 404);
     }

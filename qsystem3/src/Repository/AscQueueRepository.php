@@ -16,7 +16,7 @@ final class AscQueueRepository
     {
         return $this->database->fetchAll(
             "SELECT a.id AS asc_item_id, a.procedure_name, a.notes, a.state AS asc_state,
-                    a.created_at AS transferred_at, q.patient_pid, q.display_name_snapshot,
+                    a.created_at AS transferred_at, q.id AS queue_id, q.patient_pid, q.display_name_snapshot,
                     q.version AS queue_version, u.fname AS provider_fname, u.lname AS provider_lname
              FROM qsystem3_asc_items a
              JOIN qsystem3_queue_entries q ON q.id = a.queue_entry_id

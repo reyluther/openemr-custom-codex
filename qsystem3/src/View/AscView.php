@@ -26,7 +26,7 @@ final class AscView
                 $content .= '<article class="patient-card asc-card"><header><div><strong>' . Escaper::html($patient['display_name_snapshot']) . '</strong><p>PID ' . (int)$patient['patient_pid'] . '</p></div><time>' . Escaper::html($patient['transferred_at']) . '</time></header>'
                     . '<section class="procedure-box"><h3>Procedure</h3><p>' . Escaper::html($patient['procedure_name']) . '</p></section>'
                     . '<section class="special-notes"><h3>Special Instructions</h3><p>' . ($notes === '' ? '<span class="muted">No special instructions entered by the doctor.</span>' : nl2br(Escaper::html($notes))) . '</p></section>'
-                    . '<footer>Sending doctor: ' . Escaper::html($provider === '' ? 'Not available' : $provider) . '</footer></article>';
+                    . '<footer>Sending doctor: ' . Escaper::html($provider === '' ? 'Not available' : $provider) . $this->orTechLink($patient) . '</footer></article>';
             }
             $content .= '</div>';
         }
@@ -52,5 +52,16 @@ final class AscView
     {
         $base = '/qsystem3' . ($this->locationCode === null ? '' : '/' . rawurlencode($this->locationCode)) . '/asc';
         return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ASC patient list · qsystem3</title><link rel="stylesheet" href="/qsystem3/public/assets/secretary.css"><link rel="stylesheet" href="/qsystem3/public/assets/asc.css"></head><body><header class="app-header"><a class="brand" href="' . Escaper::attribute($base) . '"><span>Q3</span><strong>ASC</strong></a><div class="role-label">ASC Nurse</div></header><main class="page-shell">' . $content . '</main><script src="/qsystem3/public/assets/queue-refresh.js" data-endpoint="' . Escaper::attribute($base . '/revision') . '" defer></script></body></html>';
+    }
+
+    private function path(string $suffix): string
+    {
+        return '/qsystem3' . ($this->locationCode === null ? '' : '/' . rawurlencode($this->locationCode)) . '/asc' . $suffix;
+    }
+
+    private function orTechLink(array $patient): string
+    {
+        if ($this->locationCode !== 'dvmc') return '';
+        return '<a class="button-link" href="' . Escaper::attribute($this->path('/or-tech')) . '?queue_id=' . (int)$patient['queue_id'] . '">Print OR Tech</a>';
     }
 }
