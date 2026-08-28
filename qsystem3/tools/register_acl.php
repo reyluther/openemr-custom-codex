@@ -31,21 +31,25 @@ $objects = [
     'access' => 'Access QSystem 3',
     'provider_queue' => 'Manage own provider queue',
     'secretary' => 'Manage secretary workflows',
+    'asc' => 'Manage ASC nursing workflow',
     'audit' => 'View QSystem audit history',
 ];
 $groups = [
     'qsystem_doctors' => 'QSystem Doctors',
     'qsystem_secretaries' => 'QSystem Secretaries',
+    'qsystem_asc_nurses' => 'QSystem ASC Nurses',
     'qsystem_auditors' => 'QSystem Auditors',
 ];
 $assignments = [
     'qsystem_doctors' => ['ryan', 'jop'],
     'qsystem_secretaries' => ['jona'],
+    'qsystem_asc_nurses' => ['dvmcasc'],
     'qsystem_auditors' => ['ryan'],
 ];
 $permissions = [
     'qsystem_doctors' => ['access', 'provider_queue'],
     'qsystem_secretaries' => ['access', 'secretary'],
+    'qsystem_asc_nurses' => ['access', 'asc'],
     'qsystem_auditors' => ['access', 'audit'],
 ];
 
@@ -295,5 +299,5 @@ foreach ($assignments as $groupValue => $usernames) {
     }
 }
 
-fwrite(STDOUT, "Registration completed. Approved secretary jona was ensured; dvmcradio was not assigned.\n");
+fwrite(STDOUT, "Registration completed. Managed doctor, secretary, ASC nurse, and auditor memberships were ensured.\n");
 exit(EXIT_OK);

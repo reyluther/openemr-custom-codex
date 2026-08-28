@@ -32,6 +32,16 @@ final class StaffHomeControllerTest extends TestCase
         self::assertStringNotContainsString('No active clinic location configured', $this->responseBody($response));
     }
 
+    public function testAscOnlyAccountRedirectsStraightToAscDashboard(): void
+    {
+        $_SESSION['authUser'] = 'dvmcasc';
+        $response = (new StaffHomeController(new HomeAuthorization(false, true)))
+            ->index(new Request('GET', '/qsystem3/', [], []));
+        $property = (new \ReflectionClass($response))->getProperty('location');
+        $property->setAccessible(true);
+        self::assertSame('/qsystem3/asc', $property->getValue($response));
+    }
+
     private function responseBody(object $response): string
     {
         $property = (new \ReflectionClass($response))->getProperty('body');
@@ -42,9 +52,10 @@ final class StaffHomeControllerTest extends TestCase
 
 final class HomeAuthorization implements AuthorizationInterface
 {
-    public function __construct(private readonly bool $auditor) {}
+    public function __construct(private readonly bool $auditor, private readonly bool $ascOnly = false) {}
     public function canAccessStaff(): bool { return true; }
     public function canManageProviderQueue(): bool { return false; }
-    public function canManageSecretaryWorkflow(): bool { return !$this->auditor; }
+    public function canManageSecretaryWorkflow(): bool { return !$this->auditor && !$this->ascOnly; }
+    public function canManageAscWorkflow(): bool { return $this->ascOnly; }
     public function canViewAuditHistory(): bool { return $this->auditor; }
 }

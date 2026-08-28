@@ -35,5 +35,6 @@ final class ProviderAuthorization implements AuthorizationInterface
     public function canAccessStaff(): bool { return true; }
     public function canManageProviderQueue(): bool { return true; }
     public function canManageSecretaryWorkflow(): bool { return false; }
+    public function canManageAscWorkflow(): bool { return false; }
     public function canViewAuditHistory(): bool { return false; }
 }

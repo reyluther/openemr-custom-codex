@@ -71,5 +71,6 @@ final class FakeAuthorization implements AuthorizationInterface
     public function canAccessStaff(): bool { return $this->allowed; }
     public function canManageProviderQueue(): bool { return $this->allowed; }
     public function canManageSecretaryWorkflow(): bool { return $this->allowed; }
+    public function canManageAscWorkflow(): bool { return $this->allowed; }
     public function canViewAuditHistory(): bool { return $this->allowed; }
 }

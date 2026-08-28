@@ -25,7 +25,7 @@ final class AdminController
     {
         if ($denied = $this->authorize($request, 'GET')) { return $denied; }
         return Response::html($this->view->index($this->locations->all(), $this->assignments->allWithLocations(),
-            $this->eligibility->eligible(AssignmentRole::PROVIDER), $this->eligibility->eligible(AssignmentRole::SECRETARY), $this->locations->availableOpenEmrFacilities()));
+            $this->eligibility->eligible(AssignmentRole::PROVIDER), $this->eligibility->eligible(AssignmentRole::SECRETARY), $this->eligibility->eligible(AssignmentRole::ASC_NURSE), $this->locations->availableOpenEmrFacilities()));
     }
 
     public function createLocation(Request $request): Response

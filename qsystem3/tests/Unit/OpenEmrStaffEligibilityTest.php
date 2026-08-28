@@ -15,4 +15,12 @@ final class OpenEmrStaffEligibilityTest extends TestCase
         self::assertSame(['qsystem_secretaries'],$db->queries[0]['parameters']);
         self::assertStringContainsString('u.authorized=0 AND u.calendar=0',$db->queries[0]['sql']);
     }
+    public function testEligibleAscListingUsesDedicatedGroup():void
+    {
+        $db=new FakeDatabaseAdapter();$db->allResults=[[['username'=>'dvmcasc']]];
+        $rows=(new OpenEmrStaffEligibility($db,static fn():bool=>true))->eligible('asc_nurse');
+        self::assertSame('dvmcasc',$rows[0]['username']);
+        self::assertSame(['qsystem_asc_nurses'],$db->queries[0]['parameters']);
+        self::assertStringContainsString('u.authorized=0 AND u.calendar=0',$db->queries[0]['sql']);
+    }
 }

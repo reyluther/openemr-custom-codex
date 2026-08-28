@@ -95,6 +95,16 @@ final class OpenEmrAclAuthorizationTest extends TestCase
         self::assertFalse($authorization->canViewAuditHistory());
     }
 
+    public function testAscPermissionsAreIsolated(): void
+    {
+        $authorization = $this->authorization(['access' => true, 'asc' => true]);
+        self::assertTrue($authorization->canAccessStaff());
+        self::assertTrue($authorization->canManageAscWorkflow());
+        self::assertFalse($authorization->canManageSecretaryWorkflow());
+        self::assertFalse($authorization->canManageProviderQueue());
+        self::assertFalse($authorization->canViewAuditHistory());
+    }
+
     public function testAuditorPermissionsAreIsolated(): void
     {
         $authorization = $this->authorization(['access' => true, 'audit' => true]);

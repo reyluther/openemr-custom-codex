@@ -139,5 +139,6 @@ final class Phase3Authorization implements AuthorizationInterface
     public function canAccessStaff(): bool { return $this->access; }
     public function canManageProviderQueue(): bool { return false; }
     public function canManageSecretaryWorkflow(): bool { return $this->secretary; }
+    public function canManageAscWorkflow(): bool { return false; }
     public function canViewAuditHistory(): bool { return false; }
 }

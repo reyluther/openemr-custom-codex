@@ -24,6 +24,10 @@ final class StaffHomeController
         if (!$this->authorization->canAccessStaff()) {
             return Response::text('qsystem3 staff access is not authorized.', 403);
         }
+        if ($this->authorization->canManageAscWorkflow() && !$this->authorization->canManageSecretaryWorkflow() &&
+            !$this->authorization->canManageProviderQueue() && !$this->authorization->canViewAuditHistory()) {
+            return Response::redirect('/qsystem3/asc');
+        }
 
         $username = Escaper::html((string)($_SESSION['authUser'] ?? 'staff'));
         $administrativeMessage = '';
@@ -33,8 +37,8 @@ final class StaffHomeController
         return Response::html(
             '<!doctype html><html><head><meta charset="utf-8"><title>qsystem3</title></head>' .
             '<body><h1>qsystem3 foundation</h1><p>Authenticated OpenEMR user: ' . $username . '</p>' .
-            $administrativeMessage . '<p><a href="/qsystem3/secretary">Secretary workspace</a></p>' .
-            ($this->authorization->canManageSecretaryWorkflow() ? '<p><a href="/qsystem3/asc">ASC nursing dashboard</a></p>' : '') .
+            $administrativeMessage . ($this->authorization->canManageSecretaryWorkflow() ? '<p><a href="/qsystem3/secretary">Secretary workspace</a></p>' : '') .
+            ($this->authorization->canManageAscWorkflow() ? '<p><a href="/qsystem3/asc">ASC nursing dashboard</a></p>' : '') .
             ($this->authorization->canManageProviderQueue() ? '<p><a href="/qsystem3/doctor">Doctor queue</a></p>' : '') .
             ($this->authorization->canViewAuditHistory() ? '<p><a href="/qsystem3/admin/locations">Location and staff administration</a></p>' : '') . '</body></html>'
         );

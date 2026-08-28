@@ -9,7 +9,7 @@ use QSystem3\Security\Escaper;
 
 final class AdminView
 {
-    public function index(array $locations, array $assignments, array $providers, array $secretaries, array $facilities): string
+    public function index(array $locations, array $assignments, array $providers, array $secretaries, array $ascNurses, array $facilities): string
     {
         $token = Csrf::field();
         $locationOptions = $this->options($locations, 'id', 'display_name');
@@ -25,7 +25,7 @@ final class AdminView
                 '<label>Order<input type="number" name="display_order" min="0" max="100000" value="' . (int)$row['display_order'] . '"></label><label><input type="checkbox" name="active" value="1"' . ((int)$row['active'] === 1 ? ' checked' : '') . '> Active</label><button type="submit">Save</button></form></td></tr>';
         }
         $content .= '</tbody></table></div></section>';
-        $content .= '<section class="panel"><h2>Assign staff</h2>' . $this->assignmentForm('Provider', 'provider', $providers, $locationOptions, $token) . $this->assignmentForm('Secretary', 'secretary', $secretaries, $locationOptions, $token) . $this->assignmentForm('ASC Nurse', 'asc_nurse', $secretaries, $locationOptions, $token) . '</section>';
+        $content .= '<section class="panel"><h2>Assign staff</h2>' . $this->assignmentForm('Provider', 'provider', $providers, $locationOptions, $token) . $this->assignmentForm('Secretary', 'secretary', $secretaries, $locationOptions, $token) . $this->assignmentForm('ASC Nurse', 'asc_nurse', $ascNurses, $locationOptions, $token) . '</section>';
         $content .= '<section class="panel"><h2>Assignment history</h2><div class="table-wrap"><table><thead><tr><th>User</th><th>Role</th><th>Location</th><th>Status</th><th>Created</th><th>Deactivated</th><th></th></tr></thead><tbody>';
         foreach ($assignments as $row) {
             $content .= '<tr><td>' . Escaper::html($row['username']) . '</td><td>' . Escaper::html($row['assignment_role']) . '</td><td>' . Escaper::html($row['display_name']) . '</td><td>' . ((int)$row['active'] === 1 ? 'Active' : 'Inactive') . '</td><td>' . Escaper::html($row['created_at']) . '</td><td>' . Escaper::html($row['deactivated_at'] ?? '') . '</td><td>';

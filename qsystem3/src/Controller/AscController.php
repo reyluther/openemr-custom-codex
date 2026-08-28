@@ -45,7 +45,7 @@ final class AscController
     private function authorize(Request $request): ?Response
     {
         if ($request->method !== 'GET') return Response::text('Method not allowed.', 405);
-        if (!$this->authorization->canAccessStaff() || !$this->authorization->canManageSecretaryWorkflow()) return Response::text('ASC access is not authorized.', 403);
+        if (!$this->authorization->canAccessStaff() || !$this->authorization->canManageAscWorkflow()) return Response::text('ASC access is not authorized.', 403);
         return null;
     }
 

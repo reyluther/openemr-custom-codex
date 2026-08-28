@@ -12,5 +12,7 @@ interface AuthorizationInterface
 
     public function canManageSecretaryWorkflow(): bool;
 
+    public function canManageAscWorkflow(): bool;
+
     public function canViewAuditHistory(): bool;
 }

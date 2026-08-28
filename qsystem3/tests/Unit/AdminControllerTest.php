@@ -49,5 +49,6 @@ final class AdminAuthorization implements AuthorizationInterface
     public function canAccessStaff(): bool { return $this->access; }
     public function canManageProviderQueue(): bool { return false; }
     public function canManageSecretaryWorkflow(): bool { return false; }
+    public function canManageAscWorkflow(): bool { return false; }
     public function canViewAuditHistory(): bool { return $this->audit; }
 }

@@ -13,6 +13,7 @@ final class OpenEmrAclAuthorization implements AuthorizationInterface
         'access',
         'provider_queue',
         'secretary',
+        'asc',
         'audit',
     ];
 
@@ -48,6 +49,11 @@ final class OpenEmrAclAuthorization implements AuthorizationInterface
     public function canManageSecretaryWorkflow(): bool
     {
         return $this->hasPermission('secretary');
+    }
+
+    public function canManageAscWorkflow(): bool
+    {
+        return $this->hasPermission('asc');
     }
 
     public function canViewAuditHistory(): bool
