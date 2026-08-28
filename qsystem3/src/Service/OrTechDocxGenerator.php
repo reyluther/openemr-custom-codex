@@ -43,23 +43,34 @@ final class OrTechDocxGenerator
             }
             $xpath = new DOMXPath($document);
             $xpath->registerNamespace('w', self::WORD_NS);
-            $name = trim(implode(' ', array_filter([
+            $defaultName = trim(implode(' ', array_filter([
                 (string)($record['fname'] ?? ''), (string)($record['mname'] ?? ''), (string)($record['lname'] ?? ''),
             ])));
-            $date = $this->date((string)($record['asc_transferred_at'] ?? ''));
-            $birthdate = $this->date((string)($record['date_of_birth'] ?? ''));
-            $ageSex = trim((string)($record['age'] ?? '') . ((string)($record['sex'] ?? '') === '' ? '' : ' / ' . (string)$record['sex']));
+            $defaultDate = $this->date((string)($record['asc_transferred_at'] ?? ''));
+            $defaultBirthdate = $this->date((string)($record['date_of_birth'] ?? ''));
+            $defaultAgeSex = trim((string)($record['age'] ?? '') . ((string)($record['sex'] ?? '') === '' ? '' : ' / ' . (string)$record['sex']));
             foreach ([
-                'Hospital No.:' => (string)($record['patient_pid'] ?? ''),
-                'Date:' => $date,
-                'Name:' => $name,
-                'Birthdate:' => $birthdate,
-                'Age/Sex:' => $ageSex,
-                'CS:' => (string)($record['marital_status'] ?? ''),
-                'Surgeon:' => (string)($record['provider_name'] ?? ''),
+                'Hospital No.:' => (string)($record['hospital_number'] ?? $record['patient_pid'] ?? ''),
+                'Date:' => (string)($record['date'] ?? $defaultDate),
+                'Name:' => (string)($record['patient_name'] ?? $defaultName),
+                'Birthdate:' => (string)($record['birthdate'] ?? $defaultBirthdate),
+                'Age/Sex:' => (string)($record['age_sex'] ?? $defaultAgeSex),
+                'CS:' => (string)($record['civil_status'] ?? $record['marital_status'] ?? ''),
+                'Surgeon:' => (string)($record['surgeon'] ?? $record['provider_name'] ?? ''),
+                'Assist:' => (string)($record['assist'] ?? ''),
+                'Anesthesiologist:' => (string)($record['anesthesiologist'] ?? ''),
+                'Scrub:' => (string)($record['scrub'] ?? ''),
+                'Anesthesia used:' => (string)($record['anesthesia_used'] ?? ''),
+                'Circulating:' => (string)($record['circulating'] ?? ''),
+                'Time Started:' => (string)($record['time_started'] ?? ''),
+                'Time Ended:' => (string)($record['time_ended'] ?? ''),
                 'Procedure Done/Operation:' => (string)($record['procedure_name'] ?? ''),
+                'Pre- operative Diagnosis:' => (string)($record['preoperative_diagnosis'] ?? ''),
+                'Post-operative Diagnosis:' => (string)($record['postoperative_diagnosis'] ?? ''),
+                'Findings:' => (string)($record['findings'] ?? ''),
+                'Operative technique:' => (string)($record['operative_technique'] ?? ''),
             ] as $label => $value) {
-                $this->fillCellAfter($document, $xpath, $label, trim($value));
+                $this->fillField($document, $xpath, $label, trim($value));
             }
             $assembled = $document->saveXML();
             if (!is_string($assembled) || !$archive->addFromString('word/document.xml', $assembled) || !$archive->close()) {
@@ -73,13 +84,12 @@ final class OrTechDocxGenerator
         }
     }
 
-    private function fillCellAfter(DOMDocument $document, DOMXPath $xpath, string $label, string $value): void
+    private function fillField(DOMDocument $document, DOMXPath $xpath, string $label, string $value): void
     {
         $literal = $this->xpathLiteral($label);
         $nodes = $xpath->query('//w:tc[normalize-space(string(.))=' . $literal . ']/following-sibling::w:tc[1]');
         $cell = $nodes?->item(0);
-        if (!$cell instanceof DOMElement) throw new RuntimeException('OR Tech template field was not found: ' . $label);
-        $paragraph = $xpath->query('.//w:p[1]', $cell)?->item(0);
+        $paragraph = $cell instanceof DOMElement ? $xpath->query('.//w:p[1]', $cell)?->item(0) : $xpath->query('//w:p[normalize-space(string(.))=' . $literal . ']')?->item(0);
         if (!$paragraph instanceof DOMElement) throw new RuntimeException('OR Tech template field is invalid: ' . $label);
         if ($value === '') return;
         $run = $document->createElementNS(self::WORD_NS, 'w:r');

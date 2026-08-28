@@ -34,6 +34,7 @@ final class AscDashboardTest extends TestCase
         self::assertStringContainsString('/qsystem3/dvmc/asc/revision', $html);
         self::assertStringContainsString('/qsystem3/dvmc/asc/or-tech?queue_id=91', $html);
         self::assertStringContainsString('Print OR Tech', $html);
+        self::assertStringContainsString('target="_blank"', $html);
         $smc = ['location_id' => 7, 'location_code' => 'smc', 'display_name' => 'SMC'];
         self::assertStringNotContainsString('Print OR Tech', (new AscView())->dashboard([$patient], [$smc], $smc));
     }

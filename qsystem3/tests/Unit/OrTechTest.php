@@ -6,6 +6,9 @@ namespace QSystem3\Tests\Unit;
 
 use PHPUnit\Framework\TestCase;
 use QSystem3\Service\OrTechDocxGenerator;
+use QSystem3\Repository\OrStaffNameRepository;
+use QSystem3\Tests\Support\FakeDatabaseAdapter;
+use QSystem3\View\OrTechView;
 
 final class OrTechTest extends TestCase
 {
@@ -17,6 +20,10 @@ final class OrTechTest extends TestCase
             'date_of_birth' => '1990-02-03', 'age' => '36', 'sex' => 'Female',
             'marital_status' => 'Married', 'provider_name' => 'Rey Luther Itchon',
             'procedure_name' => 'Knee <arthroscopy>', 'asc_transferred_at' => '2026-08-27 10:00:00',
+            'assist' => 'Assistant Name', 'anesthesiologist' => 'Anesthesia Name', 'scrub' => 'Scrub Name',
+            'circulating' => 'Circulating Name', 'anesthesia_used' => 'Regional', 'time_started' => '08:30',
+            'time_ended' => '09:30', 'preoperative_diagnosis' => 'Pre-op', 'postoperative_diagnosis' => 'Post-op',
+            'findings' => 'Findings value', 'operative_technique' => 'Technique value',
         ];
         $bytes = (new OrTechDocxGenerator($template))->generate($record);
         $temporary = tempnam(sys_get_temp_dir(), 'or-tech-test-');
@@ -28,7 +35,7 @@ final class OrTechTest extends TestCase
         self::assertTrue($generated->open($temporary));
         $xml = $generated->getFromName('word/document.xml');
         self::assertIsString($xml);
-        foreach (['3005', '08/27/2026', 'Ana Maria Santos', '02/03/1990', '36 / Female', 'Married', 'Rey Luther Itchon', 'Knee &lt;arthroscopy&gt;'] as $value) {
+        foreach (['3005', '08/27/2026', 'Ana Maria Santos', '02/03/1990', '36 / Female', 'Married', 'Rey Luther Itchon', 'Knee &lt;arthroscopy&gt;', 'Assistant Name', 'Anesthesia Name', 'Scrub Name', 'Circulating Name', 'Regional', '08:30', '09:30', 'Pre-op', 'Post-op', 'Findings value', 'Technique value'] as $value) {
             self::assertStringContainsString($value, $xml);
         }
         self::assertSame($master->getFromName('word/styles.xml'), $generated->getFromName('word/styles.xml'));
@@ -37,5 +44,30 @@ final class OrTechTest extends TestCase
         $master->close();
         $generated->close();
         unlink($temporary);
+    }
+
+    public function testPreparationFormUsesSeparateAndSharedNameLists(): void
+    {
+        $_SESSION = [];
+        $record = ['queue_id'=>91,'patient_pid'=>3005,'fname'=>'Ana','mname'=>'Maria','lname'=>'Santos','asc_transferred_at'=>'2026-08-27','date_of_birth'=>'1990-02-03','age'=>'36','sex'=>'Female','marital_status'=>'Married','provider_name'=>'Rey Itchon','procedure_name'=>'Arthroscopy'];
+        $html = (new OrTechView())->form($record, ['Dr Anesthesia'], ['Nurse One'], '/qsystem3/dvmc/asc/or-tech');
+        self::assertStringContainsString('list="anesthesiologists"', $html);
+        self::assertSame(3, substr_count($html, 'list="or-staff"'));
+        self::assertStringContainsString('value="Dr Anesthesia"', $html);
+        self::assertStringContainsString('value="Nurse One"', $html);
+    }
+
+    public function testNamesAreRememberedByCategoryAndMigrationDefinesUniqueList(): void
+    {
+        $db = new FakeDatabaseAdapter();
+        $db->allResults = [[['display_name'=>'Dr A']], [['display_name'=>'Nurse B']]];
+        $repo = new OrStaffNameRepository($db);
+        self::assertSame(['Dr A'], $repo->names(OrStaffNameRepository::ANESTHESIOLOGIST));
+        self::assertSame(['Nurse B'], $repo->names(OrStaffNameRepository::OR_STAFF));
+        $repo->remember(OrStaffNameRepository::OR_STAFF, '  Nurse   B  ', 'dvmcasc');
+        self::assertSame(['or_staff','Nurse B','nurse b','dvmcasc'], $db->queries[2]['parameters']);
+        $sql = file_get_contents(dirname(__DIR__, 2).'/migrations/009_qsystem3_or_staff_names.sql');
+        self::assertStringContainsString('qsystem3_or_staff_names', $sql);
+        self::assertStringContainsString('uq_qsystem3_or_staff_name', $sql);
     }
 }

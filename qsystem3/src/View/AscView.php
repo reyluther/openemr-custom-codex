@@ -62,6 +62,6 @@ final class AscView
     private function orTechLink(array $patient): string
     {
         if ($this->locationCode !== 'dvmc') return '';
-        return '<a class="button-link" href="' . Escaper::attribute($this->path('/or-tech')) . '?queue_id=' . (int)$patient['queue_id'] . '">Print OR Tech</a>';
+        return '<a class="button-link" target="_blank" rel="noopener" href="' . Escaper::attribute($this->path('/or-tech')) . '?queue_id=' . (int)$patient['queue_id'] . '">Print OR Tech</a>';
     }
 }
