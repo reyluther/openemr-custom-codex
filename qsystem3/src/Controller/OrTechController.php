@@ -40,7 +40,7 @@ final class OrTechController
             $fields = $this->fields($request->post);
             $this->names->remember(OrStaffNameRepository::ANESTHESIOLOGIST, $fields['anesthesiologist'], $username);
             foreach (['assist', 'scrub', 'circulating'] as $field) $this->names->remember(OrStaffNameRepository::OR_STAFF, $fields[$field], $username);
-            return Response::download($this->generator->generate(array_merge($record, $fields)), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'OR-Tech-PID-' . (int)$record['patient_pid'] . '.docx');
+            return Response::download($this->generator->generate(array_merge($record, $fields)), 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', $this->filename($record, $fields));
         } catch (\Throwable) {
             return Response::text('OR Tech access is not authorized.', 403);
         }
@@ -48,7 +48,7 @@ final class OrTechController
 
     private function fields(array $post): array
     {
-        $keys = ['hospital_number','date','patient_name','birthdate','age_sex','civil_status','surgeon','assist','anesthesiologist','scrub','anesthesia_used','circulating','time_started','time_ended','procedure_name','preoperative_diagnosis','postoperative_diagnosis','findings','operative_technique'];
+        $keys = ['hospital_number','date','patient_name','birthdate','age_sex','civil_status','surgeon','assist','anesthesiologist','scrub','anesthesia_used','circulating','time_started','time_ended','procedure_name','preoperative_diagnosis','postoperative_diagnosis','findings','rvs_code','first_case_rate','second_case_rate','operative_technique'];
         $long = ['procedure_name','preoperative_diagnosis','postoperative_diagnosis','findings','operative_technique'];
         $result = [];
         foreach ($keys as $key) {
@@ -57,5 +57,14 @@ final class OrTechController
             $result[$key] = $value;
         }
         return $result;
+    }
+
+    private function filename(array $record, array $fields): string
+    {
+        $timestamp = strtotime((string)($fields['date'] ?? ''));
+        $date = date('m-d-Y', $timestamp === false ? time() : $timestamp);
+        $lastName = trim((string)($record['lname'] ?? '')) ?: 'Patient';
+        $lastName = preg_replace('/[^\pL\pN_-]+/u', '_', $lastName) ?: 'Patient';
+        return $date . '_' . trim($lastName, '_') . '.docx';
     }
 }

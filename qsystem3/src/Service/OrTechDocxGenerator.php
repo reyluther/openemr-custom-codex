@@ -64,14 +64,15 @@ final class OrTechDocxGenerator
                 'Circulating:' => (string)($record['circulating'] ?? ''),
                 'Time Started:' => (string)($record['time_started'] ?? ''),
                 'Time Ended:' => (string)($record['time_ended'] ?? ''),
-                'Procedure Done/Operation:' => (string)($record['procedure_name'] ?? ''),
-                'Pre- operative Diagnosis:' => (string)($record['preoperative_diagnosis'] ?? ''),
-                'Post-operative Diagnosis:' => (string)($record['postoperative_diagnosis'] ?? ''),
+                'Procedure Done/Operation :' => (string)($record['procedure_name'] ?? ''),
+                'Preoperative Diagnosis :' => (string)($record['preoperative_diagnosis'] ?? ''),
+                'Postoperative Diagnosis:' => (string)($record['postoperative_diagnosis'] ?? ''),
                 'Findings:' => (string)($record['findings'] ?? ''),
                 'Operative technique:' => (string)($record['operative_technique'] ?? ''),
             ] as $label => $value) {
                 $this->fillField($document, $xpath, $label, trim($value));
             }
+            $this->fillRvsRow($document, $xpath, $record);
             $assembled = $document->saveXML();
             if (!is_string($assembled) || !$archive->addFromString('word/document.xml', $assembled) || !$archive->close()) {
                 throw new RuntimeException('OR Tech document could not be assembled.');
@@ -104,6 +105,29 @@ final class OrTechDocxGenerator
     {
         $timestamp = strtotime($value);
         return $timestamp === false ? '' : date('m/d/Y', $timestamp);
+    }
+
+    private function fillRvsRow(DOMDocument $document, DOMXPath $xpath, array $record): void
+    {
+        $nodes = $xpath->query('//w:p[contains(normalize-space(string(.)), "RVS code") and contains(normalize-space(string(.)), "1st case rate")]');
+        $paragraph = $nodes?->item(0);
+        if (!$paragraph instanceof DOMElement) throw new RuntimeException('OR Tech RVS row was not found.');
+        foreach (iterator_to_array($paragraph->childNodes) as $child) {
+            if ($child instanceof DOMElement && $child->localName !== 'pPr') $paragraph->removeChild($child);
+        }
+        $this->appendText($document, $paragraph, 'RVS code: ' . trim((string)($record['rvs_code'] ?? ''))
+            . '     1st case rate: ' . trim((string)($record['first_case_rate'] ?? ''))
+            . '     2nd case rate: ' . trim((string)($record['second_case_rate'] ?? '')));
+    }
+
+    private function appendText(DOMDocument $document, DOMElement $paragraph, string $value): void
+    {
+        $run = $document->createElementNS(self::WORD_NS, 'w:r');
+        $text = $document->createElementNS(self::WORD_NS, 'w:t');
+        $text->setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+        $text->appendChild($document->createTextNode($value));
+        $run->appendChild($text);
+        $paragraph->appendChild($run);
     }
 
     private function xpathLiteral(string $value): string

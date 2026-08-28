@@ -108,7 +108,7 @@ $pendingAdmin = new PendingAdminController($authorization,$locationContext,new P
 $asc = new AscController($authorization, $locationContext, new AscQueueRepository($database), new AscView());
 $providerScope = new ProviderQueueScope($authorization, $assignments, $database);
 $asr = new AsrController($authorization, $locationContext, $providerScope, new AsrService(new AsrRepository($database)), new AsrOdtGenerator(dirname(__DIR__, 2) . '/docs/asr.odt'));
-$orTech = new OrTechController($authorization, $locationContext, new AsrService(new AsrRepository($database)), new OrTechDocxGenerator(dirname(__DIR__, 2) . '/docs/Ortech.docx'), new OrStaffNameRepository($database), new OrTechView());
+$orTech = new OrTechController($authorization, $locationContext, new AsrService(new AsrRepository($database)), new OrTechDocxGenerator(dirname(__DIR__, 2) . '/docs/ortech.odt.docx'), new OrStaffNameRepository($database), new OrTechView());
 $router = new Router($authorization, $secretary, $staffHome, $admin, new LocationSelectionController($locationContext), $doctor, $pendingAdmin, $asc, $asr, $orTech);
 
 try {

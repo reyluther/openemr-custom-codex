@@ -9,12 +9,13 @@ use QSystem3\Service\OrTechDocxGenerator;
 use QSystem3\Repository\OrStaffNameRepository;
 use QSystem3\Tests\Support\FakeDatabaseAdapter;
 use QSystem3\View\OrTechView;
+use QSystem3\Controller\OrTechController;
 
 final class OrTechTest extends TestCase
 {
     public function testGeneratedDocxPreservesTemplateAndPrefillsAvailableData(): void
     {
-        $template = dirname(__DIR__, 3) . '/docs/Ortech.docx';
+        $template = dirname(__DIR__, 3) . '/docs/ortech.odt.docx';
         $record = [
             'patient_pid' => 3005, 'fname' => 'Ana', 'mname' => 'Maria', 'lname' => 'Santos',
             'date_of_birth' => '1990-02-03', 'age' => '36', 'sex' => 'Female',
@@ -24,6 +25,7 @@ final class OrTechTest extends TestCase
             'circulating' => 'Circulating Name', 'anesthesia_used' => 'Regional', 'time_started' => '08:30',
             'time_ended' => '09:30', 'preoperative_diagnosis' => 'Pre-op', 'postoperative_diagnosis' => 'Post-op',
             'findings' => 'Findings value', 'operative_technique' => 'Technique value',
+            'rvs_code' => '12345', 'first_case_rate' => '1000', 'second_case_rate' => '500',
         ];
         $bytes = (new OrTechDocxGenerator($template))->generate($record);
         $temporary = tempnam(sys_get_temp_dir(), 'or-tech-test-');
@@ -35,7 +37,7 @@ final class OrTechTest extends TestCase
         self::assertTrue($generated->open($temporary));
         $xml = $generated->getFromName('word/document.xml');
         self::assertIsString($xml);
-        foreach (['3005', '08/27/2026', 'Ana Maria Santos', '02/03/1990', '36 / Female', 'Married', 'Rey Luther Itchon', 'Knee &lt;arthroscopy&gt;', 'Assistant Name', 'Anesthesia Name', 'Scrub Name', 'Circulating Name', 'Regional', '08:30', '09:30', 'Pre-op', 'Post-op', 'Findings value', 'Technique value'] as $value) {
+        foreach (['3005', '08/27/2026', 'Ana Maria Santos', '02/03/1990', '36 / Female', 'Married', 'Rey Luther Itchon', 'Knee &lt;arthroscopy&gt;', 'Assistant Name', 'Anesthesia Name', 'Scrub Name', 'Circulating Name', 'Regional', '08:30', '09:30', 'Pre-op', 'Post-op', 'Findings value', 'Technique value', 'RVS code: 12345', '1st case rate: 1000', '2nd case rate: 500'] as $value) {
             self::assertStringContainsString($value, $xml);
         }
         self::assertSame($master->getFromName('word/styles.xml'), $generated->getFromName('word/styles.xml'));
@@ -44,6 +46,13 @@ final class OrTechTest extends TestCase
         $master->close();
         $generated->close();
         unlink($temporary);
+    }
+
+    public function testDownloadNameUsesFormDateAndPatientLastName(): void
+    {
+        $controller = (new \ReflectionClass(OrTechController::class))->newInstanceWithoutConstructor();
+        $method = new \ReflectionMethod(OrTechController::class, 'filename');
+        self::assertSame('08-28-2026_Dela_Cruz.docx', $method->invoke($controller, ['lname'=>'Dela Cruz'], ['date'=>'08/28/2026']));
     }
 
     public function testPreparationFormUsesSeparateAndSharedNameLists(): void
