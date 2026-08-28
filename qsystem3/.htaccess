@@ -1,7 +1,7 @@
 # Apache's OpenEMR vhost permits FileInfo overrides only. Keep internal
 # implementation, documentation, configuration, and migration files out of
 # the web surface without changing global Apache configuration.
-RedirectMatch 404 ^/qsystem3/(config|docs|migrations|src|tests)(/|$)
+RedirectMatch 404 ^/qsystem3/(config|data|docs|migrations|src|tests)(/|$)
 RedirectMatch 404 ^/qsystem3/languages(/|$)
 RedirectMatch 404 ^/qsystem3/tools(/|$)
 RedirectMatch 404 ^/qsystem3/(bootstrap\.php|.*\.(md|sql|bak))$

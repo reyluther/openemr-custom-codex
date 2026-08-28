@@ -10,6 +10,7 @@ use QSystem3\Repository\OrStaffNameRepository;
 use QSystem3\Tests\Support\FakeDatabaseAdapter;
 use QSystem3\View\OrTechView;
 use QSystem3\Controller\OrTechController;
+use QSystem3\Service\ProcedureCaseRateCatalog;
 
 final class OrTechTest extends TestCase
 {
@@ -64,6 +65,22 @@ final class OrTechTest extends TestCase
         self::assertSame(3, substr_count($html, 'list="or-staff"'));
         self::assertStringContainsString('value="Dr Anesthesia"', $html);
         self::assertStringContainsString('value="Nurse One"', $html);
+        self::assertStringContainsString('data-procedure-search', $html);
+        self::assertStringContainsString('/qsystem3/dvmc/asc/procedures', $html);
+        self::assertStringContainsString('/qsystem3/public/assets/or-tech.js', $html);
+    }
+
+    public function testAnnexBDescriptionSearchReturnsRvsAndCaseRate(): void
+    {
+        $catalog = new ProcedureCaseRateCatalog(dirname(__DIR__, 2).'/data/annexb-procedure-rates.json');
+        $matches = $catalog->search('incision drainage abscess carbuncle');
+        self::assertNotEmpty($matches);
+        self::assertSame('10060', $matches[0]['rvs_code']);
+        self::assertSame('7,098.00', $matches[0]['case_rate']);
+        self::assertStringContainsString('SUPPURATIVE HIDRADENITIS', $matches[0]['description']);
+        $metadata = json_decode((string)file_get_contents(dirname(__DIR__, 2).'/data/annexb-procedure-rates.json'), true);
+        self::assertSame('same_as_case_rate', $metadata['temporary_second_case_rate_rule']);
+        self::assertGreaterThan(4000, count($metadata['procedures']));
     }
 
     public function testNamesAreRememberedByCategoryAndMigrationDefinesUniqueList(): void

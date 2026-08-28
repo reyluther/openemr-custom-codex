@@ -14,11 +14,26 @@ use QSystem3\Service\OrTechDocxGenerator;
 use QSystem3\Repository\OrStaffNameRepository;
 use QSystem3\Security\Csrf;
 use QSystem3\View\OrTechView;
+use QSystem3\Service\ProcedureCaseRateCatalog;
 
 final class OrTechController
 {
-    public function __construct(private readonly AuthorizationInterface $authorization, private readonly LocationContext $locations, private readonly AsrService $service, private readonly OrTechDocxGenerator $generator, private readonly OrStaffNameRepository $names, private readonly OrTechView $view)
+    public function __construct(private readonly AuthorizationInterface $authorization, private readonly LocationContext $locations, private readonly AsrService $service, private readonly OrTechDocxGenerator $generator, private readonly OrStaffNameRepository $names, private readonly OrTechView $view, private readonly ProcedureCaseRateCatalog $caseRates)
     {
+    }
+
+    public function procedures(Request $request): Response
+    {
+        if ($request->method !== 'GET') return Response::text('Method not allowed.', 405);
+        try {
+            if (!$this->authorization->canAccessStaff() || !$this->authorization->canManageAscWorkflow()) throw new \RuntimeException();
+            $username = trim((string)($_SESSION['authUser'] ?? ''));
+            $location = $username === '' ? null : $this->locations->selected($username, AssignmentRole::ASC_NURSE);
+            if ($location === null || (string)$location['location_code'] !== 'dvmc') throw new \RuntimeException();
+            return Response::json($this->caseRates->search((string)($request->query['q'] ?? '')));
+        } catch (\Throwable) {
+            return Response::text('Procedure search is not authorized.', 403);
+        }
     }
 
     public function asc(Request $request): Response
