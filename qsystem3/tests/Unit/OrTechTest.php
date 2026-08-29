@@ -18,7 +18,7 @@ final class OrTechTest extends TestCase
     {
         $template = dirname(__DIR__, 3) . '/docs/ortech.odt.docx';
         $record = [
-            'patient_pid' => 3005, 'fname' => 'Ana', 'mname' => 'Maria', 'lname' => 'Santos',
+            'patient_pid' => 3005, 'fname' => 'Ana Extremely Long Middle Name', 'mname' => 'Maria', 'lname' => 'Santos Dela Cruz',
             'date_of_birth' => '1990-02-03', 'age' => '36', 'sex' => 'Female',
             'marital_status' => 'Married', 'provider_name' => 'Rey Luther Itchon',
             'procedure_name' => 'Knee <arthroscopy>', 'asc_transferred_at' => '2026-08-27 10:00:00',
@@ -38,14 +38,22 @@ final class OrTechTest extends TestCase
         self::assertTrue($generated->open($temporary));
         $xml = $generated->getFromName('word/document.xml');
         self::assertIsString($xml);
-        foreach (['3005', '08/27/2026', 'Ana Maria Santos', '02/03/1990', '36 / Female', 'Married', 'Rey Luther Itchon', 'Knee &lt;arthroscopy&gt;', 'Assistant Name', 'Anesthesia Name', 'Scrub Name', 'Circulating Name', 'Regional', '08:30', '09:30', 'Pre-op', 'Post-op', 'Findings value', 'Technique value', 'RVS code: 12345', '1st case rate: 1000', '2nd case rate: 500'] as $value) {
+        foreach (['3005', '08/27/2026', '02/03/1990', 'Married', 'Rey Luther Itchon', 'Knee &lt;arthroscopy&gt;', 'Assistant Name', 'Anesthesia Name', 'Scrub Name', 'Circulating Name', 'Regional', '08:30', '09:30', 'Pre-op', 'Post-op', 'Findings value', 'Technique value', 'RVS code: 12345', '1st case rate: 1000', '2nd case rate: 500'] as $value) {
             self::assertStringContainsString($value, $xml);
         }
+        self::assertStringContainsString('Ana Extremely Long Middle Name Maria Santos Dela Cruz', $xml);
+        self::assertStringContainsString('36 / Female', $xml);
         self::assertSame($master->getFromName('word/styles.xml'), $generated->getFromName('word/styles.xml'));
         self::assertSame($master->getFromName('word/media/image1.png'), $generated->getFromName('word/media/image1.png'));
         self::assertSame($master->getFromName('word/media/image2.png'), $generated->getFromName('word/media/image2.png'));
-        self::assertSame(6, substr_count($xml, '<w:noWrap/>'));
-        self::assertSame(6, substr_count($xml, '<w:tcFitText/>'));
+        self::assertSame(20, substr_count($xml, '<w:noWrap/>'));
+        self::assertStringNotContainsString('<w:tcFitText/>', $xml);
+        self::assertStringContainsString('<w:gridCol w:w="3884"/>', $xml);
+        self::assertStringContainsString('<w:gridCol w:w="1200"/>', $xml);
+        self::assertStringContainsString('Hospital No.:', $xml);
+        self::assertStringContainsString('xml:space="preserve"> used', $xml);
+        self::assertStringContainsString('<w:sz w:val="10"/>', $xml);
+        self::assertStringContainsString('<w:sz w:val="14"/>', $xml);
         $master->close();
         $generated->close();
         unlink($temporary);
