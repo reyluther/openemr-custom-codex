@@ -44,6 +44,8 @@ final class OrTechTest extends TestCase
         self::assertSame($master->getFromName('word/styles.xml'), $generated->getFromName('word/styles.xml'));
         self::assertSame($master->getFromName('word/media/image1.png'), $generated->getFromName('word/media/image1.png'));
         self::assertSame($master->getFromName('word/media/image2.png'), $generated->getFromName('word/media/image2.png'));
+        self::assertSame(6, substr_count($xml, '<w:noWrap/>'));
+        self::assertSame(6, substr_count($xml, '<w:tcFitText/>'));
         $master->close();
         $generated->close();
         unlink($temporary);

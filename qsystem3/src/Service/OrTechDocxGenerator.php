@@ -93,12 +93,27 @@ final class OrTechDocxGenerator
         $paragraph = $cell instanceof DOMElement ? $xpath->query('.//w:p[1]', $cell)?->item(0) : $xpath->query('//w:p[normalize-space(string(.))=' . $literal . ']')?->item(0);
         if (!$paragraph instanceof DOMElement) throw new RuntimeException('OR Tech template field is invalid: ' . $label);
         if ($value === '') return;
+        if ($cell instanceof DOMElement && in_array($label, ['Hospital No.:', 'Date:', 'Name:', 'Birthdate:', 'Age/Sex:', 'CS:'], true)) {
+            $this->keepCellOnOneLine($document, $xpath, $cell);
+        }
         $run = $document->createElementNS(self::WORD_NS, 'w:r');
         $text = $document->createElementNS(self::WORD_NS, 'w:t');
         $text->setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
         $text->appendChild($document->createTextNode($value));
         $run->appendChild($text);
         $paragraph->appendChild($run);
+    }
+
+    private function keepCellOnOneLine(DOMDocument $document, DOMXPath $xpath, DOMElement $cell): void
+    {
+        $properties = $xpath->query('./w:tcPr', $cell)?->item(0);
+        if (!$properties instanceof DOMElement) {
+            $properties = $document->createElementNS(self::WORD_NS, 'w:tcPr');
+            $cell->insertBefore($properties, $cell->firstChild);
+        }
+        foreach (['w:noWrap', 'w:tcFitText'] as $name) {
+            $properties->appendChild($document->createElementNS(self::WORD_NS, $name));
+        }
     }
 
     private function date(string $value): string
