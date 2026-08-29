@@ -43,7 +43,6 @@ final class OrTechDocxGenerator
             }
             $xpath = new DOMXPath($document);
             $xpath->registerNamespace('w', self::WORD_NS);
-            $this->widenDemographicValueColumns($xpath);
             $defaultName = trim(implode(' ', array_filter([
                 (string)($record['fname'] ?? ''), (string)($record['mname'] ?? ''), (string)($record['lname'] ?? ''),
             ])));
@@ -73,7 +72,6 @@ final class OrTechDocxGenerator
             ] as $label => $value) {
                 $this->fillField($document, $xpath, $label, trim($value));
             }
-            $this->formatTableLabels($document, $xpath);
             $this->fillRvsRow($document, $xpath, $record);
             $assembled = $document->saveXML();
             if (!is_string($assembled) || !$archive->addFromString('word/document.xml', $assembled) || !$archive->close()) {
@@ -95,37 +93,15 @@ final class OrTechDocxGenerator
         $paragraph = $cell instanceof DOMElement ? $xpath->query('.//w:p[1]', $cell)?->item(0) : $xpath->query('//w:p[normalize-space(string(.))=' . $literal . ']')?->item(0);
         if (!$paragraph instanceof DOMElement) throw new RuntimeException('OR Tech template field is invalid: ' . $label);
         if ($value === '') return;
-        $demographic = $cell instanceof DOMElement && in_array($label, ['Hospital No.:', 'Date:', 'Name:', 'Birthdate:', 'Age/Sex:', 'CS:'], true);
-        if ($demographic) {
+        if ($cell instanceof DOMElement && in_array($label, ['Hospital No.:', 'Date:', 'Name:', 'Birthdate:', 'Age/Sex:', 'CS:'], true)) {
             $this->keepCellOnOneLine($document, $xpath, $cell);
         }
         $run = $document->createElementNS(self::WORD_NS, 'w:r');
-        if ($demographic) {
-            $runProperties = $document->createElementNS(self::WORD_NS, 'w:rPr');
-            $halfPoints = $this->demographicFontSize($label, mb_strlen($value));
-            foreach (['w:sz', 'w:szCs'] as $sizeName) {
-                $size = $document->createElementNS(self::WORD_NS, $sizeName);
-                $size->setAttributeNS(self::WORD_NS, 'w:val', (string)$halfPoints);
-                $runProperties->appendChild($size);
-            }
-            $run->appendChild($runProperties);
-            $value = str_replace(' ', "\u{00A0}", $value);
-        }
         $text = $document->createElementNS(self::WORD_NS, 'w:t');
         $text->setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
         $text->appendChild($document->createTextNode($value));
         $run->appendChild($text);
         $paragraph->appendChild($run);
-    }
-
-    private function demographicFontSize(string $label, int $length): int
-    {
-        return match ($label) {
-            'Name:' => $length > 48 ? 10 : ($length > 36 ? 12 : ($length > 24 ? 14 : 18)),
-            'Date:', 'Birthdate:' => 14,
-            'Age/Sex:', 'CS:' => $length > 10 ? 10 : 12,
-            default => 16,
-        };
     }
 
     private function keepCellOnOneLine(DOMDocument $document, DOMXPath $xpath, DOMElement $cell): void
@@ -135,64 +111,8 @@ final class OrTechDocxGenerator
             $properties = $document->createElementNS(self::WORD_NS, 'w:tcPr');
             $cell->insertBefore($properties, $cell->firstChild);
         }
-        $properties->appendChild($document->createElementNS(self::WORD_NS, 'w:noWrap'));
-    }
-
-    private function widenDemographicValueColumns(DOMXPath $xpath): void
-    {
-        $widths = [1500, 3884, 1050, 565, 857, 850, 1086, 500, 1200];
-        $table = $xpath->query('//w:tbl[1]')?->item(0);
-        if (!$table instanceof DOMElement) throw new RuntimeException('OR Tech demographic table was not found.');
-        $gridColumns = $xpath->query('./w:tblGrid/w:gridCol', $table);
-        if ($gridColumns === false || $gridColumns->length !== count($widths)) throw new RuntimeException('OR Tech demographic table grid is invalid.');
-        foreach ($widths as $index => $width) $gridColumns->item($index)?->setAttributeNS(self::WORD_NS, 'w:w', (string)$width);
-        foreach ($xpath->query('./w:tr', $table) ?: [] as $row) {
-            $column = 0;
-            foreach ($xpath->query('./w:tc', $row) ?: [] as $cell) {
-                $spanNode = $xpath->query('./w:tcPr/w:gridSpan', $cell)?->item(0);
-                $span = $spanNode instanceof DOMElement ? max(1, (int)$spanNode->getAttributeNS(self::WORD_NS, 'val')) : 1;
-                $cellWidth = array_sum(array_slice($widths, $column, $span));
-                $widthNode = $xpath->query('./w:tcPr/w:tcW', $cell)?->item(0);
-                if ($widthNode instanceof DOMElement) $widthNode->setAttributeNS(self::WORD_NS, 'w:w', (string)$cellWidth);
-                $column += $span;
-            }
-        }
-    }
-
-    private function formatTableLabels(DOMDocument $document, DOMXPath $xpath): void
-    {
-        $sizes = [
-            'Hospital No.:' => 14, 'Date:' => 16, 'Name:' => 16, 'Birthdate:' => 14,
-            'Age/Sex:' => 12, 'CS:' => 12, 'Surgeon:' => 14, 'Assist:' => 14,
-            'Anesthesiologist:' => 10, 'Scrub:' => 14, 'Anesthesia used:' => 12,
-            'Circulating:' => 12, 'Time Started:' => 12, 'Time Ended:' => 12,
-        ];
-        foreach ($sizes as $label => $halfPoints) {
-            $cell = $xpath->query('//w:tbl[1]/w:tr/w:tc[normalize-space(string(.))=' . $this->xpathLiteral($label) . ']')?->item(0);
-            if (!$cell instanceof DOMElement) throw new RuntimeException('OR Tech table label was not found: ' . $label);
-            $properties = $xpath->query('./w:tcPr', $cell)?->item(0);
-            if ($properties instanceof DOMElement && $xpath->query('./w:noWrap', $properties)?->length === 0) {
-                $properties->appendChild($document->createElementNS(self::WORD_NS, 'w:noWrap'));
-            }
-            foreach ($xpath->query('.//w:r', $cell) ?: [] as $run) {
-                if (!$run instanceof DOMElement) continue;
-                $runProperties = $xpath->query('./w:rPr', $run)?->item(0);
-                if (!$runProperties instanceof DOMElement) {
-                    $runProperties = $document->createElementNS(self::WORD_NS, 'w:rPr');
-                    $run->insertBefore($runProperties, $run->firstChild);
-                }
-                foreach (['w:sz', 'w:szCs'] as $sizeName) {
-                    $size = $xpath->query('./' . $sizeName, $runProperties)?->item(0);
-                    if (!$size instanceof DOMElement) {
-                        $size = $document->createElementNS(self::WORD_NS, $sizeName);
-                        $runProperties->appendChild($size);
-                    }
-                    $size->setAttributeNS(self::WORD_NS, 'w:val', (string)$halfPoints);
-                }
-            }
-            foreach ($xpath->query('.//w:t', $cell) ?: [] as $text) {
-                $text->nodeValue = str_replace(' ', "\u{00A0}", (string)$text->nodeValue);
-            }
+        foreach (['w:noWrap', 'w:tcFitText'] as $name) {
+            $properties->appendChild($document->createElementNS(self::WORD_NS, $name));
         }
     }
 
