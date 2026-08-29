@@ -43,19 +43,18 @@ final class OrTechDocxGenerator
             }
             $xpath = new DOMXPath($document);
             $xpath->registerNamespace('w', self::WORD_NS);
-            $defaultName = trim(implode(' ', array_filter([
-                (string)($record['fname'] ?? ''), (string)($record['mname'] ?? ''), (string)($record['lname'] ?? ''),
-            ])));
+            $demographics = new OrTechDemographicFormatter();
+            $defaultName = $demographics->name($record);
             $defaultDate = $this->date((string)($record['asc_transferred_at'] ?? ''));
             $defaultBirthdate = $this->date((string)($record['date_of_birth'] ?? ''));
-            $defaultAgeSex = trim((string)($record['age'] ?? '') . ((string)($record['sex'] ?? '') === '' ? '' : ' / ' . (string)$record['sex']));
+            $defaultAgeSex = $demographics->ageSex($record);
             foreach ([
                 'Hospital No.:' => (string)($record['hospital_number'] ?? $record['patient_pid'] ?? ''),
                 'Date:' => (string)($record['date'] ?? $defaultDate),
                 'Name:' => (string)($record['patient_name'] ?? $defaultName),
                 'Birthdate:' => (string)($record['birthdate'] ?? $defaultBirthdate),
                 'Age/Sex:' => (string)($record['age_sex'] ?? $defaultAgeSex),
-                'CS:' => (string)($record['civil_status'] ?? $record['marital_status'] ?? ''),
+                'CS:' => (string)($record['civil_status'] ?? $demographics->civilStatus($record)),
                 'Surgeon:' => (string)($record['surgeon'] ?? $record['provider_name'] ?? ''),
                 'Assist:' => (string)($record['assist'] ?? ''),
                 'Anesthesiologist:' => (string)($record['anesthesiologist'] ?? ''),
@@ -119,7 +118,7 @@ final class OrTechDocxGenerator
     private function date(string $value): string
     {
         $timestamp = strtotime($value);
-        return $timestamp === false ? '' : date('m/d/Y', $timestamp);
+        return $timestamp === false ? '' : date('n/j/y', $timestamp);
     }
 
     private function fillRvsRow(DOMDocument $document, DOMXPath $xpath, array $record): void

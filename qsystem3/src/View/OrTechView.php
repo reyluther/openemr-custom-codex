@@ -6,17 +6,17 @@ namespace QSystem3\View;
 
 use QSystem3\Security\Csrf;
 use QSystem3\Security\Escaper;
+use QSystem3\Service\OrTechDemographicFormatter;
 
 final class OrTechView
 {
     public function form(array $record, array $anesthesiologists, array $orStaff, string $action): string
     {
-        $name = trim(implode(' ', array_filter([(string)($record['fname'] ?? ''), (string)($record['mname'] ?? ''), (string)($record['lname'] ?? '')])));
-        $ageSex = trim((string)($record['age'] ?? '') . ((string)($record['sex'] ?? '') === '' ? '' : ' / ' . (string)$record['sex']));
+        $formatter = new OrTechDemographicFormatter();
         $values = [
             'hospital_number' => (string)$record['patient_pid'], 'date' => $this->date((string)($record['asc_transferred_at'] ?? '')),
-            'patient_name' => $name, 'birthdate' => $this->date((string)($record['date_of_birth'] ?? '')), 'age_sex' => $ageSex,
-            'civil_status' => (string)($record['marital_status'] ?? ''), 'surgeon' => (string)($record['provider_name'] ?? ''),
+            'patient_name' => $formatter->name($record), 'birthdate' => $this->date((string)($record['date_of_birth'] ?? '')), 'age_sex' => $formatter->ageSex($record),
+            'civil_status' => $formatter->civilStatus($record), 'surgeon' => (string)($record['provider_name'] ?? ''),
             'assist' => '', 'anesthesiologist' => '', 'scrub' => '', 'anesthesia_used' => '', 'circulating' => '',
             'time_started' => '', 'time_ended' => '', 'procedure_name' => (string)($record['procedure_name'] ?? ''),
             'preoperative_diagnosis' => '', 'postoperative_diagnosis' => '', 'findings' => '', 'operative_technique' => '',
@@ -51,6 +51,6 @@ final class OrTechView
     private function date(string $value): string
     {
         $timestamp = strtotime($value);
-        return $timestamp === false ? '' : date('m/d/Y', $timestamp);
+        return $timestamp === false ? '' : date('n/j/y', $timestamp);
     }
 }

@@ -11,6 +11,7 @@ use QSystem3\Tests\Support\FakeDatabaseAdapter;
 use QSystem3\View\OrTechView;
 use QSystem3\Controller\OrTechController;
 use QSystem3\Service\ProcedureCaseRateCatalog;
+use QSystem3\Service\OrTechDemographicFormatter;
 
 final class OrTechTest extends TestCase
 {
@@ -38,7 +39,7 @@ final class OrTechTest extends TestCase
         self::assertTrue($generated->open($temporary));
         $xml = $generated->getFromName('word/document.xml');
         self::assertIsString($xml);
-        foreach (['3005', '08/27/2026', 'Ana Maria Santos', '02/03/1990', '36 / Female', 'Married', 'Rey Luther Itchon', 'Knee &lt;arthroscopy&gt;', 'Assistant Name', 'Anesthesia Name', 'Scrub Name', 'Circulating Name', 'Regional', '08:30', '09:30', 'Pre-op', 'Post-op', 'Findings value', 'Technique value', 'RVS code: 12345', '1st case rate: 1000', '2nd case rate: 500'] as $value) {
+        foreach (['3005', '8/27/26', 'Ana M. Santos', '2/3/90', '36/F', '>M<', 'Rey Luther Itchon', 'Knee &lt;arthroscopy&gt;', 'Assistant Name', 'Anesthesia Name', 'Scrub Name', 'Circulating Name', 'Regional', '08:30', '09:30', 'Pre-op', 'Post-op', 'Findings value', 'Technique value', 'RVS code: 12345', '1st case rate: 1000', '2nd case rate: 500'] as $value) {
             self::assertStringContainsString($value, $xml);
         }
         self::assertSame($master->getFromName('word/styles.xml'), $generated->getFromName('word/styles.xml'));
@@ -67,6 +68,9 @@ final class OrTechTest extends TestCase
         self::assertSame(3, substr_count($html, 'list="or-staff"'));
         self::assertStringContainsString('value="Dr Anesthesia"', $html);
         self::assertStringContainsString('value="Nurse One"', $html);
+        self::assertStringContainsString('name="patient_name" maxlength="120" value="Ana M. Santos"', $html);
+        self::assertStringContainsString('name="age_sex" maxlength="120" value="36/F"', $html);
+        self::assertStringContainsString('name="civil_status" maxlength="120" value="M"', $html);
         self::assertStringContainsString('data-procedure-search', $html);
         self::assertStringContainsString('/qsystem3/dvmc/asc/procedures', $html);
         self::assertStringContainsString('/qsystem3/public/assets/or-tech.js', $html);
@@ -82,6 +86,17 @@ final class OrTechTest extends TestCase
         self::assertStringContainsString('or-tech.js?v=3', $html);
         self::assertStringContainsString('value = procedure.rvs_code', $javascript);
         self::assertStringNotContainsString('fields.rvs_code.value', $javascript);
+    }
+
+    public function testDemographicsUseShortEditableDisplayValues(): void
+    {
+        $formatter = new OrTechDemographicFormatter();
+        $record = ['fname'=>'Marlon','mname'=>'Carlos','lname'=>'Dela Cruz','age'=>'40','sex'=>'Male','marital_status'=>'Single'];
+        self::assertSame('Marlon C. Dela Cruz', $formatter->name($record));
+        self::assertSame('40/M', $formatter->ageSex($record));
+        self::assertSame('S', $formatter->civilStatus($record));
+        self::assertSame('SEP', $formatter->civilStatus(['marital_status'=>'Separated']));
+        self::assertSame('DP', $formatter->civilStatus(['marital_status'=>'Domestic Partner']));
     }
 
     public function testAnnexBDescriptionSearchReturnsRvsAndCaseRate(): void
