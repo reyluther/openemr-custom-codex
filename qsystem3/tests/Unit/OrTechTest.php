@@ -42,6 +42,7 @@ final class OrTechTest extends TestCase
         foreach (['3005', '8/27/26', 'Ana M. Santos', '2/3/90', '36/F', '>M<', 'Rey Luther Itchon', 'Knee &lt;arthroscopy&gt;', 'Assistant Name', 'Anesthesia Name', 'Scrub Name', 'Circulating Name', 'Regional', '08:30', '09:30', 'Pre-op', 'Post-op', 'Findings value', 'Technique value', 'RVS code: 12345', '1st case rate: 1000', '2nd case rate: 500'] as $value) {
             self::assertStringContainsString($value, $xml);
         }
+        self::assertSame(3, substr_count($xml, 'w:left="2952" w:hanging="2952"'));
         self::assertSame($master->getFromName('word/styles.xml'), $generated->getFromName('word/styles.xml'));
         self::assertSame($master->getFromName('word/media/image1.png'), $generated->getFromName('word/media/image1.png'));
         self::assertSame($master->getFromName('word/media/image2.png'), $generated->getFromName('word/media/image2.png'));

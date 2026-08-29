@@ -95,12 +95,41 @@ final class OrTechDocxGenerator
         if ($cell instanceof DOMElement && in_array($label, ['Hospital No.:', 'Date:', 'Name:', 'Birthdate:', 'Age/Sex:', 'CS:'], true)) {
             $this->keepCellOnOneLine($document, $xpath, $cell);
         }
+        $usesHangingAlignment = in_array($label, ['Procedure Done/Operation :', 'Preoperative Diagnosis :', 'Postoperative Diagnosis:'], true);
+        if ($usesHangingAlignment) {
+            $this->alignWrappedTextAfterLabel($document, $xpath, $paragraph);
+            foreach (iterator_to_array($paragraph->childNodes) as $child) {
+                if ($child instanceof DOMElement && $child->localName !== 'pPr') {
+                    $paragraph->removeChild($child);
+                }
+            }
+            $normalizedLabel = str_replace(' :', ':', $label);
+            $this->appendText($document, $paragraph, $normalizedLabel . ' ' . $value);
+            return;
+        }
         $run = $document->createElementNS(self::WORD_NS, 'w:r');
         $text = $document->createElementNS(self::WORD_NS, 'w:t');
         $text->setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
         $text->appendChild($document->createTextNode($value));
         $run->appendChild($text);
         $paragraph->appendChild($run);
+    }
+
+    private function alignWrappedTextAfterLabel(DOMDocument $document, DOMXPath $xpath, DOMElement $paragraph): void
+    {
+        $properties = $xpath->query('./w:pPr', $paragraph)?->item(0);
+        if (!$properties instanceof DOMElement) {
+            $properties = $document->createElementNS(self::WORD_NS, 'w:pPr');
+            $paragraph->insertBefore($properties, $paragraph->firstChild);
+        }
+        $indent = $xpath->query('./w:ind', $properties)?->item(0);
+        if (!$indent instanceof DOMElement) {
+            $indent = $document->createElementNS(self::WORD_NS, 'w:ind');
+            $properties->appendChild($indent);
+        }
+        // 2.05 inches: immediately after the longest of the three labels.
+        $indent->setAttributeNS(self::WORD_NS, 'w:left', '2952');
+        $indent->setAttributeNS(self::WORD_NS, 'w:hanging', '2952');
     }
 
     private function keepCellOnOneLine(DOMDocument $document, DOMXPath $xpath, DOMElement $cell): void
