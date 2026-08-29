@@ -68,6 +68,12 @@ final class OrTechTest extends TestCase
         self::assertStringContainsString('data-procedure-search', $html);
         self::assertStringContainsString('/qsystem3/dvmc/asc/procedures', $html);
         self::assertStringContainsString('/qsystem3/public/assets/or-tech.js', $html);
+        self::assertStringContainsString('name="first_case_rate" maxlength="120" value="" readonly data-case-rate="first"', $html);
+        self::assertStringContainsString('name="second_case_rate" maxlength="120" value="" readonly data-case-rate="second"', $html);
+        $javascript = file_get_contents(dirname(__DIR__, 2).'/public/assets/or-tech.js');
+        self::assertStringContainsString("join('; ')", $javascript);
+        self::assertStringContainsString("event.key !== 'Enter'", $javascript);
+        self::assertStringContainsString('procedure.rvs_code.toLowerCase()', $javascript);
     }
 
     public function testAnnexBDescriptionSearchReturnsRvsAndCaseRate(): void
