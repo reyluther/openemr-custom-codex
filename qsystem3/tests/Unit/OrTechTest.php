@@ -77,7 +77,9 @@ final class OrTechTest extends TestCase
         self::assertStringContainsString('<input type="hidden" name="rvs_code" value="">', $html);
         self::assertStringNotContainsString('>RVS code<input', $html);
         self::assertStringContainsString('class="procedure-picker-backdrop"', $html);
-        self::assertStringContainsString('or-tech.js?v=2', $html);
+        self::assertStringContainsString('or-tech.js?v=3', $html);
+        self::assertStringContainsString('value = procedure.rvs_code', $javascript);
+        self::assertStringNotContainsString('fields.rvs_code.value', $javascript);
     }
 
     public function testAnnexBDescriptionSearchReturnsRvsAndCaseRate(): void
@@ -89,7 +91,7 @@ final class OrTechTest extends TestCase
         self::assertSame('7,098.00', $matches[0]['case_rate']);
         self::assertStringContainsString('SUPPURATIVE HIDRADENITIS', $matches[0]['description']);
         $metadata = json_decode((string)file_get_contents(dirname(__DIR__, 2).'/data/annexb-procedure-rates.json'), true);
-        self::assertSame('same_as_case_rate', $metadata['temporary_second_case_rate_rule']);
+        self::assertSame('rvs_code', $metadata['or_tech_case_rate_field_value']);
         self::assertGreaterThan(4000, count($metadata['procedures']));
     }
 

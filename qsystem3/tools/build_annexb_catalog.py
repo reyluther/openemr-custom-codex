@@ -44,7 +44,7 @@ if len(procedures) < 1500:
 
 payload = {
     "source": "AnnexB-ListofProcedureCaseRates.pdf",
-    "temporary_second_case_rate_rule": "same_as_case_rate",
+    "or_tech_case_rate_field_value": "rvs_code",
     "procedures": procedures,
 }
 with open(sys.argv[2], "w", encoding="utf-8") as output:

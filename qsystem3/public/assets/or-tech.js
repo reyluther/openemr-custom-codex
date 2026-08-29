@@ -6,7 +6,7 @@
     const close = document.querySelector('[data-picker-close]');
     const rateFields = [...document.querySelectorAll('[data-case-rate]')];
     if (!picker || !search || !results || !title || !close || rateFields.length !== 2) return;
-    const fields = Object.fromEntries(['procedure_name', 'rvs_code', 'first_case_rate', 'second_case_rate'].map(name => [name, document.querySelector(`[name="${name}"]`)]));
+    const fields = Object.fromEntries(['procedure_name', 'first_case_rate', 'second_case_rate'].map(name => [name, document.querySelector(`[name="${name}"]`)]));
     const baseProcedure = fields.procedure_name.value.trim();
     const selections = {first: null, second: null};
     let active = 'first';
@@ -14,8 +14,7 @@
     const clear = () => { results.replaceChildren(); results.hidden = true; };
     const choose = procedure => {
         selections[active] = procedure;
-        fields[`${active}_case_rate`].value = procedure.case_rate;
-        fields.rvs_code.value = [selections.first?.rvs_code, selections.second?.rvs_code].filter(Boolean).join('; ');
+        fields[`${active}_case_rate`].value = procedure.rvs_code;
         const firstDescription = selections.first?.description || baseProcedure;
         fields.procedure_name.value = [firstDescription, selections.second?.description].filter(Boolean).join('; ');
         picker.hidden = true;
@@ -33,7 +32,7 @@
             const option = document.createElement('button');
             option.type = 'button';
             option.className = 'procedure-result';
-            option.textContent = `${procedure.rvs_code} — ${procedure.description} — ₱${procedure.case_rate}`;
+            option.textContent = `${procedure.rvs_code} — ${procedure.description}`;
             option.addEventListener('click', () => choose(procedure));
             results.appendChild(option);
         }
