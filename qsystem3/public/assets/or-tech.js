@@ -66,4 +66,5 @@
         } catch { clear(); }
     });
     close.addEventListener('click', () => { picker.hidden = true; clear(); });
+    picker.addEventListener('click', event => { if (event.target === picker) { picker.hidden = true; clear(); } });
 })();

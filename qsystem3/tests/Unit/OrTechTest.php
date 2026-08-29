@@ -74,6 +74,10 @@ final class OrTechTest extends TestCase
         self::assertStringContainsString("join('; ')", $javascript);
         self::assertStringContainsString("event.key !== 'Enter'", $javascript);
         self::assertStringContainsString('procedure.rvs_code.toLowerCase()', $javascript);
+        self::assertStringContainsString('<input type="hidden" name="rvs_code" value="">', $html);
+        self::assertStringNotContainsString('>RVS code<input', $html);
+        self::assertStringContainsString('class="procedure-picker-backdrop"', $html);
+        self::assertStringContainsString('or-tech.js?v=2', $html);
     }
 
     public function testAnnexBDescriptionSearchReturnsRvsAndCaseRate(): void
