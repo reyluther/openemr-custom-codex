@@ -66,11 +66,12 @@ final class OrTechTest extends TestCase
         $_SESSION = [];
         $record = ['queue_id'=>91,'patient_pid'=>3005,'fname'=>'Ana','mname'=>'Maria','lname'=>'Santos','asc_transferred_at'=>'2026-08-27','date_of_birth'=>'1990-02-03','age'=>'36','sex'=>'Female','marital_status'=>'Married','provider_name'=>'Rey Itchon','procedure_name'=>'Arthroscopy'];
         $html = (new OrTechView())->form($record, ['Dr Anesthesia'], ['Nurse One'], '/qsystem3/dvmc/asc/or-tech');
-        self::assertStringContainsString('data-name-combobox', $html);
+        self::assertSame(1, substr_count($html, 'data-name-combobox="anesthesiologist"'));
+        self::assertSame(3, substr_count($html, 'data-name-combobox="or-staff"'));
         self::assertStringContainsString('data-name-option="Dr Anesthesia"', $html);
-        self::assertSame(3, substr_count($html, 'list="or-staff"'));
+        self::assertSame(3, substr_count($html, 'data-name-option="Nurse One"'));
         self::assertStringContainsString('>Dr Anesthesia</button>', $html);
-        self::assertStringContainsString('value="Nurse One"', $html);
+        self::assertSame(3, substr_count($html, '>Nurse One</button>'));
         self::assertStringContainsString('name="hospital_number" maxlength="120" value=""', $html);
         self::assertStringContainsString('name="patient_name" maxlength="120" value="Ana M. Santos"', $html);
         self::assertStringContainsString('name="age_sex" maxlength="120" value="36/F"', $html);
