@@ -14,7 +14,7 @@ final class OrTechView
     {
         $formatter = new OrTechDemographicFormatter();
         $values = [
-            'hospital_number' => (string)$record['patient_pid'], 'date' => $this->date((string)($record['asc_transferred_at'] ?? '')),
+            'hospital_number' => '', 'date' => $this->date((string)($record['asc_transferred_at'] ?? '')),
             'patient_name' => $formatter->name($record), 'birthdate' => $this->date((string)($record['date_of_birth'] ?? '')), 'age_sex' => $formatter->ageSex($record),
             'civil_status' => $formatter->civilStatus($record), 'surgeon' => (string)($record['provider_name'] ?? ''),
             'assist' => '', 'anesthesiologist' => '', 'scrub' => '', 'anesthesia_used' => '', 'circulating' => '',

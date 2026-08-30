@@ -39,15 +39,16 @@ final class OrTechTest extends TestCase
         self::assertTrue($generated->open($temporary));
         $xml = $generated->getFromName('word/document.xml');
         self::assertIsString($xml);
-        foreach (['3005', '8/27/26', 'Ana M. Santos', '2/3/90', '36/F', '>M<', 'Rey Luther Itchon', 'Knee &lt;arthroscopy&gt;', 'Assistant Name', 'Anesthesia Name', 'Scrub Name', 'Circulating Name', 'Regional', '08:30', '09:30', 'Pre-op', 'Post-op', 'Findings value', 'Technique value', 'RVS code: 12345', '1st case rate: 1000', '2nd case rate: 500'] as $value) {
+        foreach (['8/27/26', 'Ana M. Santos', '2/3/90', '36/F', '>M<', 'Rey Luther Itchon', 'Knee &lt;arthroscopy&gt;', 'Assistant Name', 'Anesthesia Name', 'Scrub Name', 'Circulating Name', 'Regional', '08:30', '09:30', 'Pre-op', 'Post-op', 'Findings value', 'Technique value', 'RVS code: 12345', '1st case rate: 1000', '2nd case rate: 500'] as $value) {
             self::assertStringContainsString($value, $xml);
         }
+        self::assertStringNotContainsString('3005', $xml);
         self::assertSame(3, substr_count($xml, 'w:left="2952" w:hanging="2952"'));
         self::assertSame($master->getFromName('word/styles.xml'), $generated->getFromName('word/styles.xml'));
         self::assertSame($master->getFromName('word/media/image1.png'), $generated->getFromName('word/media/image1.png'));
         self::assertSame($master->getFromName('word/media/image2.png'), $generated->getFromName('word/media/image2.png'));
-        self::assertSame(6, substr_count($xml, '<w:noWrap/>'));
-        self::assertSame(6, substr_count($xml, '<w:tcFitText/>'));
+        self::assertSame(5, substr_count($xml, '<w:noWrap/>'));
+        self::assertSame(5, substr_count($xml, '<w:tcFitText/>'));
         $master->close();
         $generated->close();
         unlink($temporary);
@@ -69,6 +70,7 @@ final class OrTechTest extends TestCase
         self::assertSame(3, substr_count($html, 'list="or-staff"'));
         self::assertStringContainsString('value="Dr Anesthesia"', $html);
         self::assertStringContainsString('value="Nurse One"', $html);
+        self::assertStringContainsString('name="hospital_number" maxlength="120" value=""', $html);
         self::assertStringContainsString('name="patient_name" maxlength="120" value="Ana M. Santos"', $html);
         self::assertStringContainsString('name="age_sex" maxlength="120" value="36/F"', $html);
         self::assertStringContainsString('name="civil_status" maxlength="120" value="M"', $html);

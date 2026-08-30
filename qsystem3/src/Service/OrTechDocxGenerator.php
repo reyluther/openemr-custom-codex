@@ -49,7 +49,7 @@ final class OrTechDocxGenerator
             $defaultBirthdate = $this->date((string)($record['date_of_birth'] ?? ''));
             $defaultAgeSex = $demographics->ageSex($record);
             foreach ([
-                'Hospital No.:' => (string)($record['hospital_number'] ?? $record['patient_pid'] ?? ''),
+                'Hospital No.:' => (string)($record['hospital_number'] ?? ''),
                 'Date:' => (string)($record['date'] ?? $defaultDate),
                 'Name:' => (string)($record['patient_name'] ?? $defaultName),
                 'Birthdate:' => (string)($record['birthdate'] ?? $defaultBirthdate),
