@@ -113,6 +113,7 @@ function generate_html_middle()
     posted_to_hidden('languageChoice');
     posted_to_hidden('authUser');
     posted_to_hidden('clearPass');
+    posted_to_hidden('qsystem3_return');
 }
 
 require_once(dirname(__FILE__) . "/../../src/Common/Session/SessionUtil.php");
@@ -470,10 +471,10 @@ if ((isset($_POST['appChoice'])) && ($_POST['appChoice'] !== '*OpenEMR')) {
 
 // Pass a unique token, so main.php script can not be run on its own
 $_SESSION['token_main_php'] = RandomGenUtils::createUniqueToken();
-$qsystem3LoginReturn = $_SESSION['qsystem3_login_return'] ?? null;
+$qsystem3LoginReturn = $_POST['qsystem3_return'] ?? $_SESSION['qsystem3_login_return'] ?? null;
 unset($_SESSION['qsystem3_login_return']);
-if ($qsystem3LoginReturn === '/qsystem3/dvmc/asc') {
-    header('Location: ' . $qsystem3LoginReturn);
+if ($qsystem3LoginReturn === 'dvmc-asc' || $qsystem3LoginReturn === '/qsystem3/dvmc/asc') {
+    header('Location: /qsystem3/dvmc/asc');
     exit();
 }
 header('Location: ' . $web_root . "/interface/main/tabs/main.php?token_main=" . urlencode($_SESSION['token_main_php']));

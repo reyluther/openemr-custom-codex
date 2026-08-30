@@ -111,7 +111,6 @@ if (count($emr_app)) {
     }
 }
 
-
 function getDefaultLanguage(): array
 {
     $sql = "SELECT * FROM lang_languages where lang_description = ?";
@@ -232,6 +231,8 @@ $viewArgs = [
     'displayFacilities' => (bool)$GLOBALS["login_into_facility"],
     'facilityList' => $facilities,
     'facilitySelected' => $facilitySelected,
+    'divApp' => $div_app,
+    'qsystem3Return' => (($_GET['qsystem3_return'] ?? '') === 'dvmc-asc') ? 'dvmc-asc' : '',
     'displayGoogleSignin' => !empty($GLOBALS['google_signin_enabled']) && !empty($GLOBALS['google_signin_client_id']),
     'googleSigninClientID' => $GLOBALS['google_signin_client_id'],
     'displaySmallLogo' => $displaySmallLogo,

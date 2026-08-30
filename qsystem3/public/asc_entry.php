@@ -18,5 +18,5 @@ if (!empty($_SESSION['authUser']) && !empty($_SESSION['authUserID'])) {
 }
 
 $_SESSION['qsystem3_login_return'] = $dashboard;
-header('Location: ' . $GLOBALS['webroot'] . '/interface/login/login.php?site=default', true, 302);
+header('Location: ' . $GLOBALS['webroot'] . '/interface/login/login.php?site=default&qsystem3_return=dvmc-asc', true, 302);
 exit;

@@ -56,6 +56,7 @@
             <div class="{{ formArea|attr }}">
                 <input type="hidden" name="new_login_session_management" value="1">
                 <input type="hidden" name="languageChoice" value="{{ defaultLangID|attr }}">
+                {% if qsystem3Return == 'dvmc-asc' %}<input type="hidden" name="qsystem3_return" value="dvmc-asc">{% endif %}
 
                 {% if relogin == 1 %}
                 <div class="alert alert-info m-1">
