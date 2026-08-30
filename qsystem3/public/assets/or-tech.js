@@ -2,12 +2,12 @@
     document.querySelectorAll('[data-name-combobox]').forEach(combobox => {
         const input = combobox.querySelector('input');
         const options = combobox.querySelector('[data-name-options]');
-        const choices = [...combobox.querySelectorAll('[data-name-option]')];
         if (!input || !options) return;
+        const choices = () => [...combobox.querySelectorAll('[data-name-option]')];
         const show = () => {
             const query = input.value.trim().toLowerCase();
             let visible = 0;
-            choices.forEach(choice => {
+            choices().forEach(choice => {
                 choice.hidden = query !== '' && !choice.dataset.nameOption.toLowerCase().includes(query);
                 if (!choice.hidden) visible++;
             });
@@ -22,10 +22,33 @@
         input.addEventListener('click', show);
         input.addEventListener('input', show);
         input.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
-        choices.forEach(choice => choice.addEventListener('click', () => {
+        choices().forEach(choice => choice.addEventListener('click', () => {
             input.value = choice.dataset.nameOption;
             input.focus();
             hide();
+        }));
+        combobox.querySelectorAll('[data-delete-name]').forEach(button => button.addEventListener('click', async event => {
+            event.preventDefault();
+            event.stopPropagation();
+            const name = button.dataset.deleteName;
+            if (!combobox.dataset.deleteEndpoint || !window.confirm(`Delete ${name} from the OR staff list?`)) return;
+            const csrf = document.querySelector('[name="csrf_token_form"]')?.value || '';
+            const body = new URLSearchParams({csrf_token_form: csrf, name});
+            try {
+                const response = await fetch(combobox.dataset.deleteEndpoint, {
+                    method: 'POST',
+                    headers: {'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'},
+                    body: body.toString(),
+                });
+                if (!response.ok) throw new Error();
+            } catch {
+                window.alert('The name could not be deleted.');
+                return;
+            }
+            document.querySelectorAll('[data-name-combobox="or-staff"] [data-delete-name]').forEach(deleteButton => {
+                if (deleteButton.dataset.deleteName === name) deleteButton.closest('.name-option-row')?.remove();
+            });
+            show();
         }));
         document.addEventListener('click', event => { if (!combobox.contains(event.target)) hide(); });
     });

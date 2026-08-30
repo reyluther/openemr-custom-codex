@@ -84,6 +84,7 @@ final class Router
         if(isset($ascRoutes[$request->path]))return $this->asc?->{$ascRoutes[$request->path]}($request)??Response::text('qsystem3 ASC service is unavailable.',503);
         if($request->path==='/qsystem3/asc/or-tech')return $this->orTech?->asc($request)??Response::text('qsystem3 OR Tech service is unavailable.',503);
         if($request->path==='/qsystem3/asc/procedures')return $this->orTech?->procedures($request)??Response::text('qsystem3 procedure search is unavailable.',503);
+        if($request->path==='/qsystem3/asc/or-staff/delete')return $this->orTech?->deleteOrStaffName($request)??Response::text('qsystem3 OR staff service is unavailable.',503);
 
         return Response::text('qsystem3 route not found.', 404);
     }

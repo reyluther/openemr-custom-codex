@@ -39,6 +39,17 @@ final class OrStaffNameRepository
         );
     }
 
+    public function delete(string $category, string $name): void
+    {
+        $this->requireCategory($category);
+        $normalized = mb_strtolower(trim((string)preg_replace('/\s+/u', ' ', $name)));
+        if ($normalized === '' || mb_strlen($normalized) > 120) throw new \InvalidArgumentException('OR staff name is invalid.');
+        $this->database->execute(
+            'DELETE FROM qsystem3_or_staff_names WHERE name_category = ? AND normalized_name = ?',
+            [$category, $normalized]
+        );
+    }
+
     private function requireCategory(string $category): void
     {
         if (!in_array($category, [self::ANESTHESIOLOGIST, self::OR_STAFF], true)) throw new \InvalidArgumentException();

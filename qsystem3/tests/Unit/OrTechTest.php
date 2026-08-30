@@ -70,6 +70,9 @@ final class OrTechTest extends TestCase
         self::assertSame(3, substr_count($html, 'data-name-combobox="or-staff"'));
         self::assertStringContainsString('data-name-option="Dr Anesthesia"', $html);
         self::assertSame(3, substr_count($html, 'data-name-option="Nurse One"'));
+        self::assertSame(3, substr_count($html, 'data-delete-name="Nurse One"'));
+        self::assertSame(3, substr_count($html, 'data-delete-endpoint="/qsystem3/dvmc/asc/or-staff/delete"'));
+        self::assertStringNotContainsString('data-delete-name="Dr Anesthesia"', $html);
         self::assertStringContainsString('>Dr Anesthesia</button>', $html);
         self::assertSame(3, substr_count($html, '>Nurse One</button>'));
         self::assertStringContainsString('name="hospital_number" maxlength="120" value=""', $html);
@@ -88,7 +91,7 @@ final class OrTechTest extends TestCase
         self::assertStringContainsString('<input type="hidden" name="rvs_code" value="">', $html);
         self::assertStringNotContainsString('>RVS code<input', $html);
         self::assertStringContainsString('class="procedure-picker-backdrop"', $html);
-        self::assertStringContainsString('or-tech.js?v=4', $html);
+        self::assertStringContainsString('or-tech.js?v=5', $html);
         self::assertStringContainsString('value = procedure.rvs_code', $javascript);
         self::assertStringNotContainsString('fields.rvs_code.value', $javascript);
     }
@@ -128,6 +131,8 @@ final class OrTechTest extends TestCase
         self::assertSame(['or_staff','Nurse B','nurse b','dvmcasc'], $db->queries[2]['parameters']);
         $repo->remember(OrStaffNameRepository::ANESTHESIOLOGIST, '  Wendell   Fabros, MD  ', 'dvmcasc');
         self::assertSame(['anesthesiologist','Wendell Fabros, MD','wendell fabros, md','dvmcasc'], $db->queries[3]['parameters']);
+        $repo->delete(OrStaffNameRepository::OR_STAFF, '  Nurse   B  ');
+        self::assertSame(['or_staff','nurse b'], $db->queries[4]['parameters']);
         $sql = file_get_contents(dirname(__DIR__, 2).'/migrations/009_qsystem3_or_staff_names.sql');
         self::assertStringContainsString('qsystem3_or_staff_names', $sql);
         self::assertStringContainsString('uq_qsystem3_or_staff_name', $sql);

@@ -61,6 +61,24 @@ final class OrTechController
         }
     }
 
+    public function deleteOrStaffName(Request $request): Response
+    {
+        if ($request->method !== 'POST') return Response::text('Method not allowed.', 405);
+        try {
+            if (!$this->authorization->canAccessStaff() || !$this->authorization->canManageAscWorkflow()) throw new \RuntimeException();
+            if (!Csrf::verify($request->post)) return Response::text('Invalid request token.', 403);
+            $username = trim((string)($_SESSION['authUser'] ?? ''));
+            $location = $username === '' ? null : $this->locations->selected($username, AssignmentRole::ASC_NURSE);
+            if ($location === null || (string)$location['location_code'] !== 'dvmc') throw new \RuntimeException();
+            $this->names->delete(OrStaffNameRepository::OR_STAFF, (string)($request->post['name'] ?? ''));
+            return Response::json(['deleted' => true]);
+        } catch (\InvalidArgumentException) {
+            return Response::text('OR staff name is invalid.', 422);
+        } catch (\Throwable) {
+            return Response::text('OR staff name deletion is not authorized.', 403);
+        }
+    }
+
     private function fields(array $post): array
     {
         $keys = ['hospital_number','date','patient_name','birthdate','age_sex','civil_status','surgeon','assist','anesthesiologist','scrub','anesthesia_used','circulating','time_started','time_ended','procedure_name','preoperative_diagnosis','postoperative_diagnosis','findings','rvs_code','first_case_rate','second_case_rate','operative_technique'];
