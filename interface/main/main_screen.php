@@ -473,7 +473,11 @@ if ((isset($_POST['appChoice'])) && ($_POST['appChoice'] !== '*OpenEMR')) {
 $_SESSION['token_main_php'] = RandomGenUtils::createUniqueToken();
 $qsystem3LoginReturn = $_POST['qsystem3_return'] ?? $_SESSION['qsystem3_login_return'] ?? null;
 unset($_SESSION['qsystem3_login_return']);
-if ($qsystem3LoginReturn === 'dvmc-asc' || $qsystem3LoginReturn === '/qsystem3/dvmc/asc') {
+if (
+    ($_SESSION['authUser'] ?? '') === 'dvmcasc'
+    || $qsystem3LoginReturn === 'dvmc-asc'
+    || $qsystem3LoginReturn === '/qsystem3/dvmc/asc'
+) {
     header('Location: /qsystem3/dvmc/asc');
     exit();
 }
