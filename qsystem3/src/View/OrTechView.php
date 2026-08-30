@@ -30,14 +30,28 @@ final class OrTechView
             ['findings','Findings',null],['first_case_rate','1st case rate',null],['second_case_rate','2nd case rate',null],
             ['operative_technique','Operative technique',null],
         ];
-        $html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prepare OR Tech form</title><link rel="stylesheet" href="/qsystem3/public/assets/secretary.css"><link rel="stylesheet" href="/qsystem3/public/assets/or-tech.css?v=3"></head><body><main class="page-shell"><section class="page-heading"><div><p class="eyebrow">Ambulatory Surgical Center</p><h1>Prepare OR Tech form</h1><p>Click either case-rate field to select its RVS code from Annex B.</p></div></section><section class="panel"><form method="post" action="'.Escaper::attribute($action).'">'.Csrf::field().'<input type="hidden" name="queue_id" value="'.(int)$record['queue_id'].'"><input type="hidden" name="rvs_code" value=""><div class="form-grid">';
+        $html = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Prepare OR Tech form</title><link rel="stylesheet" href="/qsystem3/public/assets/secretary.css"><link rel="stylesheet" href="/qsystem3/public/assets/or-tech.css?v=4"></head><body><main class="page-shell"><section class="page-heading"><div><p class="eyebrow">Ambulatory Surgical Center</p><h1>Prepare OR Tech form</h1><p>Click either case-rate field to select its RVS code from Annex B.</p></div></section><section class="panel"><form method="post" action="'.Escaper::attribute($action).'">'.Csrf::field().'<input type="hidden" name="queue_id" value="'.(int)$record['queue_id'].'"><input type="hidden" name="rvs_code" value=""><div class="form-grid">';
         foreach ($fields as [$key,$label,$list]) {
             $long = in_array($key, ['procedure_name','preoperative_diagnosis','postoperative_diagnosis','findings','operative_technique'], true);
             $attrs = isset($list) ? ' list="'.Escaper::attribute($list).'"' : '';
             if (in_array($key, ['first_case_rate','second_case_rate'], true)) $attrs .= ' readonly data-case-rate="'.($key === 'first_case_rate' ? 'first' : 'second').'" aria-haspopup="dialog"';
+            if ($key === 'anesthesiologist') {
+                $html .= '<label>'.Escaper::html($label).'<div class="name-combobox" data-name-combobox><input name="anesthesiologist" maxlength="120" value="" autocomplete="off" aria-haspopup="listbox" aria-expanded="false"><div class="name-options" data-name-options role="listbox" hidden>'.$this->nameOptions($anesthesiologists).'</div></div></label>';
+                continue;
+            }
             $html .= '<label'.($long?' class="full-width"':'').'>'.Escaper::html($label).($long?'<textarea name="'.Escaper::attribute($key).'" maxlength="2000" rows="3">'.Escaper::html($values[$key]).'</textarea>':'<input name="'.Escaper::attribute($key).'" maxlength="120" value="'.Escaper::attribute($values[$key]).'"'.$attrs.'>').'</label>';
         }
-        $html .= '</div><div class="procedure-picker-backdrop" data-procedure-picker hidden role="dialog" aria-modal="true" aria-labelledby="procedure-picker-title"><div class="procedure-search"><div class="picker-heading"><strong id="procedure-picker-title" data-picker-title>Select procedure</strong><button type="button" class="button-link secondary" data-picker-close>Close</button></div><label>Procedure description or RVS code<input type="search" autocomplete="off" data-procedure-search data-endpoint="/qsystem3/dvmc/asc/procedures" placeholder="Search description or enter an RVS code"></label><div class="procedure-results" data-procedure-results hidden></div></div></div>'.$this->datalist('anesthesiologists',$anesthesiologists).$this->datalist('or-staff',$orStaff).'<button type="submit">Create OR Tech DOCX</button></form></section></main><script src="/qsystem3/public/assets/or-tech.js?v=3" defer></script></body></html>';
+        $html .= '</div><div class="procedure-picker-backdrop" data-procedure-picker hidden role="dialog" aria-modal="true" aria-labelledby="procedure-picker-title"><div class="procedure-search"><div class="picker-heading"><strong id="procedure-picker-title" data-picker-title>Select procedure</strong><button type="button" class="button-link secondary" data-picker-close>Close</button></div><label>Procedure description or RVS code<input type="search" autocomplete="off" data-procedure-search data-endpoint="/qsystem3/dvmc/asc/procedures" placeholder="Search description or enter an RVS code"></label><div class="procedure-results" data-procedure-results hidden></div></div></div>'.$this->datalist('or-staff',$orStaff).'<button type="submit">Create OR Tech DOCX</button></form></section></main><script src="/qsystem3/public/assets/or-tech.js?v=4" defer></script></body></html>';
+        return $html;
+    }
+
+    private function nameOptions(array $names): string
+    {
+        $html = '';
+        foreach ($names as $name) {
+            $value = (string)$name;
+            $html .= '<button type="button" class="name-option" role="option" data-name-option="'.Escaper::attribute($value).'">'.Escaper::html($value).'</button>';
+        }
         return $html;
     }
 

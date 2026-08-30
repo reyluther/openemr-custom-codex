@@ -66,9 +66,10 @@ final class OrTechTest extends TestCase
         $_SESSION = [];
         $record = ['queue_id'=>91,'patient_pid'=>3005,'fname'=>'Ana','mname'=>'Maria','lname'=>'Santos','asc_transferred_at'=>'2026-08-27','date_of_birth'=>'1990-02-03','age'=>'36','sex'=>'Female','marital_status'=>'Married','provider_name'=>'Rey Itchon','procedure_name'=>'Arthroscopy'];
         $html = (new OrTechView())->form($record, ['Dr Anesthesia'], ['Nurse One'], '/qsystem3/dvmc/asc/or-tech');
-        self::assertStringContainsString('list="anesthesiologists"', $html);
+        self::assertStringContainsString('data-name-combobox', $html);
+        self::assertStringContainsString('data-name-option="Dr Anesthesia"', $html);
         self::assertSame(3, substr_count($html, 'list="or-staff"'));
-        self::assertStringContainsString('value="Dr Anesthesia"', $html);
+        self::assertStringContainsString('>Dr Anesthesia</button>', $html);
         self::assertStringContainsString('value="Nurse One"', $html);
         self::assertStringContainsString('name="hospital_number" maxlength="120" value=""', $html);
         self::assertStringContainsString('name="patient_name" maxlength="120" value="Ana M. Santos"', $html);
@@ -86,7 +87,7 @@ final class OrTechTest extends TestCase
         self::assertStringContainsString('<input type="hidden" name="rvs_code" value="">', $html);
         self::assertStringNotContainsString('>RVS code<input', $html);
         self::assertStringContainsString('class="procedure-picker-backdrop"', $html);
-        self::assertStringContainsString('or-tech.js?v=3', $html);
+        self::assertStringContainsString('or-tech.js?v=4', $html);
         self::assertStringContainsString('value = procedure.rvs_code', $javascript);
         self::assertStringNotContainsString('fields.rvs_code.value', $javascript);
     }
@@ -124,6 +125,8 @@ final class OrTechTest extends TestCase
         self::assertSame(['Nurse B'], $repo->names(OrStaffNameRepository::OR_STAFF));
         $repo->remember(OrStaffNameRepository::OR_STAFF, '  Nurse   B  ', 'dvmcasc');
         self::assertSame(['or_staff','Nurse B','nurse b','dvmcasc'], $db->queries[2]['parameters']);
+        $repo->remember(OrStaffNameRepository::ANESTHESIOLOGIST, '  Wendell   Fabros, MD  ', 'dvmcasc');
+        self::assertSame(['anesthesiologist','Wendell Fabros, MD','wendell fabros, md','dvmcasc'], $db->queries[3]['parameters']);
         $sql = file_get_contents(dirname(__DIR__, 2).'/migrations/009_qsystem3_or_staff_names.sql');
         self::assertStringContainsString('qsystem3_or_staff_names', $sql);
         self::assertStringContainsString('uq_qsystem3_or_staff_name', $sql);

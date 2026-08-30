@@ -1,4 +1,35 @@
 (() => {
+    document.querySelectorAll('[data-name-combobox]').forEach(combobox => {
+        const input = combobox.querySelector('input');
+        const options = combobox.querySelector('[data-name-options]');
+        const choices = [...combobox.querySelectorAll('[data-name-option]')];
+        if (!input || !options) return;
+        const show = () => {
+            const query = input.value.trim().toLowerCase();
+            let visible = 0;
+            choices.forEach(choice => {
+                choice.hidden = query !== '' && !choice.dataset.nameOption.toLowerCase().includes(query);
+                if (!choice.hidden) visible++;
+            });
+            options.hidden = visible === 0;
+            input.setAttribute('aria-expanded', visible === 0 ? 'false' : 'true');
+        };
+        const hide = () => {
+            options.hidden = true;
+            input.setAttribute('aria-expanded', 'false');
+        };
+        input.addEventListener('focus', show);
+        input.addEventListener('click', show);
+        input.addEventListener('input', show);
+        input.addEventListener('keydown', event => { if (event.key === 'Escape') hide(); });
+        choices.forEach(choice => choice.addEventListener('click', () => {
+            input.value = choice.dataset.nameOption;
+            input.focus();
+            hide();
+        }));
+        document.addEventListener('click', event => { if (!combobox.contains(event.target)) hide(); });
+    });
+
     const picker = document.querySelector('[data-procedure-picker]');
     const search = document.querySelector('[data-procedure-search]');
     const results = document.querySelector('[data-procedure-results]');
