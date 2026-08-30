@@ -91,7 +91,7 @@ final class OrTechController
 
     private function fields(array $post): array
     {
-        $keys = ['hospital_number','date','patient_name','birthdate','age_sex','civil_status','surgeon','assist','anesthesiologist','scrub','anesthesia_used','circulating','time_started','time_ended','procedure_name','preoperative_diagnosis','postoperative_diagnosis','findings','rvs_code','first_case_rate','second_case_rate','operative_technique'];
+        $keys = ['hospital_number','date','patient_name','birthdate','age_sex','civil_status','surgeon','assist','anesthesiologist','scrub','anesthesia_used','circulating','time_started','time_ended','procedure_name','preoperative_diagnosis','postoperative_diagnosis','findings','rvs_code','first_case_rate','second_case_rate','operative_technique','case_type'];
         $long = ['procedure_name','preoperative_diagnosis','postoperative_diagnosis','findings','operative_technique'];
         $result = [];
         foreach ($keys as $key) {
@@ -99,6 +99,7 @@ final class OrTechController
             if (mb_strlen($value) > (in_array($key, $long, true) ? 2000 : 120)) throw new \InvalidArgumentException();
             $result[$key] = $value;
         }
+        if (!in_array($result['case_type'], ['', 'major', 'minor'], true)) throw new \InvalidArgumentException();
         return $result;
     }
 

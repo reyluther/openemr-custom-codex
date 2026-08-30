@@ -28,7 +28,7 @@ final class OrTechTest extends TestCase
             'circulating' => 'Circulating Name', 'anesthesia_used' => 'Regional', 'time_started' => '08:30',
             'time_ended' => '09:30', 'preoperative_diagnosis' => 'Pre-op', 'postoperative_diagnosis' => 'Post-op',
             'findings' => 'Findings value', 'operative_technique' => 'Technique value',
-            'rvs_code' => '12345', 'first_case_rate' => '1000', 'second_case_rate' => '500',
+            'rvs_code' => '12345', 'first_case_rate' => '1000', 'second_case_rate' => '500', 'case_type' => 'major',
         ];
         $bytes = (new OrTechDocxGenerator($template))->generate($record);
         $temporary = tempnam(sys_get_temp_dir(), 'or-tech-test-');
@@ -45,6 +45,18 @@ final class OrTechTest extends TestCase
         }
         self::assertStringNotContainsString('3005', $xml);
         self::assertSame(3, substr_count($xml, 'w:left="2952" w:hanging="2952"'));
+        self::assertSame(2, substr_count($xml, '<w:t xml:space="preserve">X</w:t>'));
+        $document = new \DOMDocument();
+        self::assertTrue($document->loadXML($xml));
+        $xpath = new \DOMXPath($document);
+        $xpath->registerNamespace('w', 'http://schemas.openxmlformats.org/wordprocessingml/2006/main');
+        $caseBoxes = $xpath->query('//w:p[contains(normalize-space(string(.)), "Major Case") and contains(normalize-space(string(.)), "Minor Case")]//w:txbxContent/w:p');
+        self::assertNotFalse($caseBoxes);
+        self::assertSame(4, $caseBoxes->length);
+        self::assertSame('', trim((string)$caseBoxes->item(0)?->textContent));
+        self::assertSame('', trim((string)$caseBoxes->item(1)?->textContent));
+        self::assertSame('X', trim((string)$caseBoxes->item(2)?->textContent));
+        self::assertSame('X', trim((string)$caseBoxes->item(3)?->textContent));
         self::assertSame($master->getFromName('word/styles.xml'), $generated->getFromName('word/styles.xml'));
         self::assertSame($master->getFromName('word/media/image1.png'), $generated->getFromName('word/media/image1.png'));
         self::assertSame($master->getFromName('word/media/image2.png'), $generated->getFromName('word/media/image2.png'));
@@ -81,6 +93,8 @@ final class OrTechTest extends TestCase
         self::assertStringContainsString('name="patient_name" maxlength="120" value="Ana M. Santos"', $html);
         self::assertStringContainsString('name="age_sex" maxlength="120" value="36/F"', $html);
         self::assertStringContainsString('name="civil_status" maxlength="120" value="M"', $html);
+        self::assertStringContainsString('name="case_type" value="major"', $html);
+        self::assertStringContainsString('name="case_type" value="minor"', $html);
         self::assertStringContainsString('data-procedure-search', $html);
         self::assertStringContainsString('/qsystem3/dvmc/asc/procedures', $html);
         self::assertStringContainsString('/qsystem3/public/assets/or-tech.js', $html);

@@ -71,6 +71,7 @@ final class OrTechDocxGenerator
             ] as $label => $value) {
                 $this->fillField($document, $xpath, $label, trim($value));
             }
+            $this->fillCaseType($document, $xpath, (string)($record['case_type'] ?? ''));
             $this->fillRvsRow($document, $xpath, $record);
             $assembled = $document->saveXML();
             if (!is_string($assembled) || !$archive->addFromString('word/document.xml', $assembled) || !$archive->close()) {
@@ -161,6 +162,23 @@ final class OrTechDocxGenerator
         $this->appendText($document, $paragraph, 'RVS code: ' . trim((string)($record['rvs_code'] ?? ''))
             . '     1st case rate: ' . trim((string)($record['first_case_rate'] ?? ''))
             . '     2nd case rate: ' . trim((string)($record['second_case_rate'] ?? '')));
+    }
+
+    private function fillCaseType(DOMDocument $document, DOMXPath $xpath, string $caseType): void
+    {
+        if (!in_array($caseType, ['', 'major', 'minor'], true)) throw new \InvalidArgumentException('OR Tech case type is invalid.');
+        if ($caseType === '') return;
+        $paragraph = $xpath->query('//w:p[contains(normalize-space(string(.)), "Major Case") and contains(normalize-space(string(.)), "Minor Case")]')?->item(0);
+        if (!$paragraph instanceof DOMElement) throw new RuntimeException('OR Tech case checkboxes were not found.');
+        $boxes = $xpath->query('.//w:txbxContent/w:p', $paragraph);
+        if ($boxes === false || $boxes->length !== 4) throw new RuntimeException('OR Tech case checkboxes are invalid.');
+        // The template stores the floating Minor checkbox before the Major
+        // checkbox even though Major appears first visually on the page.
+        $selectedOffset = $caseType === 'major' ? 2 : 0;
+        for ($index = $selectedOffset; $index < $selectedOffset + 2; $index++) {
+            $boxParagraph = $boxes->item($index);
+            if ($boxParagraph instanceof DOMElement) $this->appendText($document, $boxParagraph, 'X');
+        }
     }
 
     private function appendText(DOMDocument $document, DOMElement $paragraph, string $value): void
