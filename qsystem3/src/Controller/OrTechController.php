@@ -63,6 +63,16 @@ final class OrTechController
 
     public function deleteOrStaffName(Request $request): Response
     {
+        return $this->deleteSavedName($request, OrStaffNameRepository::OR_STAFF);
+    }
+
+    public function deleteAnesthesiologistName(Request $request): Response
+    {
+        return $this->deleteSavedName($request, OrStaffNameRepository::ANESTHESIOLOGIST);
+    }
+
+    private function deleteSavedName(Request $request, string $category): Response
+    {
         if ($request->method !== 'POST') return Response::text('Method not allowed.', 405);
         try {
             if (!$this->authorization->canAccessStaff() || !$this->authorization->canManageAscWorkflow()) throw new \RuntimeException();
@@ -70,7 +80,7 @@ final class OrTechController
             $username = trim((string)($_SESSION['authUser'] ?? ''));
             $location = $username === '' ? null : $this->locations->selected($username, AssignmentRole::ASC_NURSE);
             if ($location === null || (string)$location['location_code'] !== 'dvmc') throw new \RuntimeException();
-            $this->names->delete(OrStaffNameRepository::OR_STAFF, (string)($request->post['name'] ?? ''));
+            $this->names->delete($category, (string)($request->post['name'] ?? ''));
             return Response::json(['deleted' => true]);
         } catch (\InvalidArgumentException) {
             return Response::text('OR staff name is invalid.', 422);

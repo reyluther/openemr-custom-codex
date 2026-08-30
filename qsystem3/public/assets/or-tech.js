@@ -45,7 +45,8 @@
                 window.alert('The name could not be deleted.');
                 return;
             }
-            document.querySelectorAll('[data-name-combobox="or-staff"] [data-delete-name]').forEach(deleteButton => {
+            const category = combobox.dataset.nameCombobox;
+            document.querySelectorAll(`[data-name-combobox="${category}"] [data-delete-name]`).forEach(deleteButton => {
                 if (deleteButton.dataset.deleteName === name) deleteButton.closest('.name-option-row')?.remove();
             });
             show();
