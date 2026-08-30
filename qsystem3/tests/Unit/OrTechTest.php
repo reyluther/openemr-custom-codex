@@ -12,6 +12,7 @@ use QSystem3\View\OrTechView;
 use QSystem3\Controller\OrTechController;
 use QSystem3\Service\ProcedureCaseRateCatalog;
 use QSystem3\Service\OrTechDemographicFormatter;
+use QSystem3\Service\ProviderNameFormatter;
 
 final class OrTechTest extends TestCase
 {
@@ -21,7 +22,7 @@ final class OrTechTest extends TestCase
         $record = [
             'patient_pid' => 3005, 'fname' => 'Ana', 'mname' => 'Maria', 'lname' => 'Santos',
             'date_of_birth' => '1990-02-03', 'age' => '36', 'sex' => 'Female',
-            'marital_status' => 'Married', 'provider_name' => 'Rey Luther Itchon',
+            'marital_status' => 'Married', 'provider_name' => 'Rey Luther C. Itchon,MD',
             'procedure_name' => 'Knee <arthroscopy>', 'asc_transferred_at' => '2026-08-27 10:00:00',
             'assist' => 'Assistant Name', 'anesthesiologist' => 'Anesthesia Name', 'scrub' => 'Scrub Name',
             'circulating' => 'Circulating Name', 'anesthesia_used' => 'Regional', 'time_started' => '08:30',
@@ -39,7 +40,7 @@ final class OrTechTest extends TestCase
         self::assertTrue($generated->open($temporary));
         $xml = $generated->getFromName('word/document.xml');
         self::assertIsString($xml);
-        foreach (['8/27/26', 'Ana M. Santos', '2/3/90', '36/F', '>M<', 'Rey Luther Itchon', 'Knee &lt;arthroscopy&gt;', 'Assistant Name', 'Anesthesia Name', 'Scrub Name', 'Circulating Name', 'Regional', '08:30', '09:30', 'Pre-op', 'Post-op', 'Findings value', 'Technique value', 'RVS code: 12345', '1st case rate: 1000', '2nd case rate: 500'] as $value) {
+        foreach (['8/27/26', 'Ana M. Santos', '2/3/90', '36/F', '>M<', 'Rey Luther C. Itchon,MD', 'Knee &lt;arthroscopy&gt;', 'Assistant Name', 'Anesthesia Name', 'Scrub Name', 'Circulating Name', 'Regional', '08:30', '09:30', 'Pre-op', 'Post-op', 'Findings value', 'Technique value', 'RVS code: 12345', '1st case rate: 1000', '2nd case rate: 500'] as $value) {
             self::assertStringContainsString($value, $xml);
         }
         self::assertStringNotContainsString('3005', $xml);
@@ -106,6 +107,17 @@ final class OrTechTest extends TestCase
         self::assertSame('S', $formatter->civilStatus($record));
         self::assertSame('SEP', $formatter->civilStatus(['marital_status'=>'Separated']));
         self::assertSame('DP', $formatter->civilStatus(['marital_status'=>'Domestic Partner']));
+    }
+
+    public function testProviderNameUsesMiddleInitialAndMdSuffix(): void
+    {
+        $formatter = new ProviderNameFormatter();
+        self::assertSame('Rey Luther C. Itchon,MD', $formatter->format([
+            'provider_fname' => 'Rey Luther',
+            'provider_mname' => 'Concepcion',
+            'provider_lname' => 'Itchon',
+        ]));
+        self::assertSame('', $formatter->format([]));
     }
 
     public function testAnnexBDescriptionSearchReturnsRvsAndCaseRate(): void

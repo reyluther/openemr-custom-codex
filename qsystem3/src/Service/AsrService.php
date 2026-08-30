@@ -34,7 +34,7 @@ final class AsrService
             'date_of_birth' => $dob,
             'address' => $address,
             'contact_number' => trim((string)($row['phone_cell'] ?? '')) ?: trim((string)($row['phone_home'] ?? '')),
-            'provider_name' => trim(implode(' ', array_filter([(string)($row['provider_fname'] ?? ''), (string)($row['provider_mname'] ?? ''), (string)($row['provider_lname'] ?? '')]))),
+            'provider_name' => (new ProviderNameFormatter())->format($row),
             'patient_type' => (int)($row['previous_visit_count'] ?? 0) > 0 ? 'Previous' : 'New',
         ]);
     }

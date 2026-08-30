@@ -40,7 +40,7 @@ final class AsrTest extends TestCase
         $record = (new AsrService(new AsrRepository($db)))->load(91, 6);
         self::assertSame('One Street, Davao, Davao del Sur, 8000, PH', $record['address']);
         self::assertSame('+639171234567', $record['contact_number']);
-        self::assertSame('Rey Luther Itchon', $record['provider_name']);
+        self::assertSame('Rey L. Itchon,MD', $record['provider_name']);
         self::assertSame('Previous', $record['patient_type']);
         self::assertSame('Arthroscopy', $record['procedure_name']);
         self::assertSame('Latex allergy', $record['special_instructions']);
