@@ -1,37 +1,37 @@
--- Read-only verification queries for Ortho Encounter 2.0.
+-- Read-only verification for the clone-based Ortho Encounter 2.0.
 SELECT grp_form_id, grp_title, grp_mapping, grp_columns, grp_size
 FROM layout_group_properties
 WHERE grp_form_id = 'LBFortho2' AND grp_group_id = '';
 
-SELECT COUNT(*) AS group_rows
-FROM layout_group_properties WHERE grp_form_id = 'LBFortho2';
+SELECT
+    (SELECT COUNT(*) FROM layout_group_properties WHERE grp_form_id='LBFmine') AS source_groups,
+    (SELECT COUNT(*) FROM layout_group_properties WHERE grp_form_id='LBFortho2') AS target_groups,
+    (SELECT COUNT(*) FROM layout_options WHERE form_id='LBFmine') AS source_fields,
+    (SELECT COUNT(*) FROM layout_options WHERE form_id='LBFortho2') AS target_fields;
 
-SELECT COUNT(*) AS field_rows,
-       SUM(uor = 2) AS required_fields,
-       MAX(CHAR_LENGTH(field_id)) AS longest_field_id
-FROM layout_options WHERE form_id = 'LBFortho2';
+-- Any output indicates a field-level difference other than form_id.
+SELECT 'missing_or_different_in_target' AS issue, s.field_id, s.seq
+FROM layout_options s
+LEFT JOIN layout_options t
+  ON t.form_id='LBFortho2' AND t.field_id=s.field_id AND t.seq=s.seq
+WHERE s.form_id='LBFmine' AND (
+    t.field_id IS NULL OR
+    NOT (t.group_id <=> s.group_id AND t.title <=> s.title AND
+         t.data_type <=> s.data_type AND t.uor <=> s.uor AND
+         t.fld_length <=> s.fld_length AND t.max_length <=> s.max_length AND
+         t.list_id <=> s.list_id AND t.titlecols <=> s.titlecols AND
+         t.datacols <=> s.datacols AND t.default_value <=> s.default_value AND
+         t.edit_options <=> s.edit_options AND t.description <=> s.description AND
+         t.fld_rows <=> s.fld_rows AND t.list_backup_id <=> s.list_backup_id AND
+         t.source <=> s.source AND t.conditions <=> s.conditions AND
+         t.validation <=> s.validation AND t.codes <=> s.codes)
+)
+UNION ALL
+SELECT 'extra_in_target', t.field_id, t.seq
+FROM layout_options t
+LEFT JOIN layout_options s
+  ON s.form_id='LBFmine' AND s.field_id=t.field_id AND s.seq=t.seq
+WHERE t.form_id='LBFortho2' AND s.field_id IS NULL;
 
-SELECT COUNT(*) AS option_rows, COUNT(DISTINCT list_id) AS option_lists
-FROM list_options WHERE list_id LIKE 'ortho2_%';
-
-SELECT field_id, COUNT(*) AS definitions
-FROM layout_options WHERE form_id = 'LBFortho2'
-GROUP BY field_id HAVING COUNT(*) <> 1;
-
-SELECT field_id, list_id
-FROM layout_options lo
-WHERE form_id = 'LBFortho2' AND list_id <> ''
-  AND list_id <> 'yesno'
-  AND NOT EXISTS (
-      SELECT 1 FROM list_options li
-      WHERE li.list_id = lo.list_id AND li.activity = 1
-  );
-
--- These counts/hashes demonstrate that legacy configuration and code-facing
--- identifiers remain present. Capture before and after installation.
-SELECT COUNT(*) AS legacy_groups
-FROM layout_group_properties WHERE grp_form_id = 'LBFmine';
-SELECT COUNT(*) AS legacy_fields
-FROM layout_options WHERE form_id = 'LBFmine';
-SELECT COUNT(*) AS legacy_instances
-FROM forms WHERE formdir = 'LBFmine';
+SELECT COUNT(*) AS target_clinical_instances
+FROM forms WHERE formdir='LBFortho2';

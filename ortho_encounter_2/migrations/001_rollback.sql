@@ -12,7 +12,5 @@ INSERT INTO ortho2_rollback_guard (id) VALUES (1);
 
 DELETE FROM layout_options WHERE form_id = 'LBFortho2';
 DELETE FROM layout_group_properties WHERE grp_form_id = 'LBFortho2';
-DELETE FROM list_options WHERE list_id LIKE 'ortho2_%';
-
 DROP TEMPORARY TABLE ortho2_rollback_guard;
 COMMIT;
