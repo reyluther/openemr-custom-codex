@@ -15,6 +15,22 @@ Only the LBF namespace and whole-form display title differ.
 This is intentionally a simple baseline for field-by-field redesign. It does
 not copy historical encounters and does not change `LBFmine` or ORtech.
 
+## Plan notes
+
+The `LBFortho2` companion plugin adds an **Add Note** button below the Plan
+(`TxPlan`) textarea. Clicking it:
+
+1. preserves all existing Plan content;
+2. appends a new `[Plan note — YYYY-MM-DD HH:MM]` heading using the configured
+   PHP/OpenEMR timezone;
+3. copies the most recent note into the new entry; and
+4. selects the copied text so it can immediately be edited or replaced.
+
+On the first click, an unstructured existing Plan is treated as the previous
+note. Later clicks copy only the content following the most recent generated
+Plan-note heading. Nothing is saved until the normal OpenEMR form Save button
+is used.
+
 The earlier 83-field prototype and history drawer are preserved in Git tag
 `ortho-encounter-1.5` and are not installed by this revision.
 
@@ -34,6 +50,8 @@ Install the clone:
 docker exec -i development-easy_mysql_1 \
   mariadb -uroot -proot openemr \
   < ortho_encounter_2/migrations/001_install.sql
+
+ortho_encounter_2/scripts/deploy_plugin.sh development-easy_openemr_1
 ```
 
 The migration aborts if `LBFmine` is missing or `LBFortho2` already has
@@ -56,6 +74,8 @@ both forms should have 8 group rows and 46 field rows.
 docker exec -i development-easy_mysql_1 \
   mariadb -uroot -proot openemr \
   < ortho_encounter_2/migrations/001_rollback.sql
+
+ortho_encounter_2/scripts/remove_plugin.sh development-easy_openemr_1
 ```
 
 Rollback refuses to run after any `LBFortho2` clinical encounter exists.
