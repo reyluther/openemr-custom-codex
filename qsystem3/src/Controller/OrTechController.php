@@ -12,13 +12,14 @@ use QSystem3\Service\AsrService;
 use QSystem3\Service\LocationContext;
 use QSystem3\Service\OrTechDocxGenerator;
 use QSystem3\Repository\OrStaffNameRepository;
+use QSystem3\Repository\OperativeTechniqueTemplateRepository;
 use QSystem3\Security\Csrf;
 use QSystem3\View\OrTechView;
 use QSystem3\Service\ProcedureCaseRateCatalog;
 
 final class OrTechController
 {
-    public function __construct(private readonly AuthorizationInterface $authorization, private readonly LocationContext $locations, private readonly AsrService $service, private readonly OrTechDocxGenerator $generator, private readonly OrStaffNameRepository $names, private readonly OrTechView $view, private readonly ProcedureCaseRateCatalog $caseRates)
+    public function __construct(private readonly AuthorizationInterface $authorization, private readonly LocationContext $locations, private readonly AsrService $service, private readonly OrTechDocxGenerator $generator, private readonly OrStaffNameRepository $names, private readonly OrTechView $view, private readonly ProcedureCaseRateCatalog $caseRates, private readonly OperativeTechniqueTemplateRepository $techniques)
     {
     }
 
@@ -49,7 +50,7 @@ final class OrTechController
             $record = $this->service->load((int)$queueId, (int)$location['location_id']);
             if ($record === null) return Response::text('OR Tech is available only for a DVMC patient sent to ASC.', 404);
             if ($request->method === 'GET') {
-                return Response::html($this->view->form($record, $this->names->names(OrStaffNameRepository::ANESTHESIOLOGIST), $this->names->names(OrStaffNameRepository::OR_STAFF), '/qsystem3/dvmc/asc/or-tech'));
+                return Response::html($this->view->form($record, $this->names->names(OrStaffNameRepository::ANESTHESIOLOGIST), $this->names->names(OrStaffNameRepository::OR_STAFF), '/qsystem3/dvmc/asc/or-tech', $this->techniques->all()));
             }
             if (!Csrf::verify($request->post)) return Response::text('Invalid request token.', 403);
             $fields = $this->fields($request->post);
@@ -87,6 +88,46 @@ final class OrTechController
         } catch (\Throwable) {
             return Response::text('OR staff name deletion is not authorized.', 403);
         }
+    }
+
+    public function saveOperativeTechnique(Request $request): Response
+    {
+        if ($request->method !== 'POST') return Response::text('Method not allowed.', 405);
+        try {
+            $username = $this->authorizedAscUsername($request);
+            $template = $this->techniques->save((string)($request->post['title'] ?? ''), (string)($request->post['technique_text'] ?? ''), $username);
+            return Response::json(['template' => $template]);
+        } catch (\InvalidArgumentException) {
+            return Response::text('Template name and text are required.', 422);
+        } catch (\Throwable) {
+            return Response::text('Operative technique template access is not authorized.', 403);
+        }
+    }
+
+    public function deleteOperativeTechnique(Request $request): Response
+    {
+        if ($request->method !== 'POST') return Response::text('Method not allowed.', 405);
+        try {
+            $this->authorizedAscUsername($request);
+            $id = filter_var($request->post['template_id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($id === false) throw new \InvalidArgumentException();
+            $this->techniques->delete((int)$id);
+            return Response::json(['deleted' => true]);
+        } catch (\InvalidArgumentException) {
+            return Response::text('Operative technique template is invalid.', 422);
+        } catch (\Throwable) {
+            return Response::text('Operative technique template access is not authorized.', 403);
+        }
+    }
+
+    private function authorizedAscUsername(Request $request): string
+    {
+        if (!$this->authorization->canAccessStaff() || !$this->authorization->canManageAscWorkflow()) throw new \RuntimeException();
+        if (!Csrf::verify($request->post)) throw new \RuntimeException();
+        $username = trim((string)($_SESSION['authUser'] ?? ''));
+        $location = $username === '' ? null : $this->locations->selected($username, AssignmentRole::ASC_NURSE);
+        if ($location === null || (string)$location['location_code'] !== 'dvmc') throw new \RuntimeException();
+        return $username;
     }
 
     private function fields(array $post): array

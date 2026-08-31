@@ -1,0 +1,1 @@
+DROP TABLE IF EXISTS qsystem3_operative_technique_templates;

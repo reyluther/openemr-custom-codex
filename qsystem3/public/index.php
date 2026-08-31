@@ -52,6 +52,7 @@ use QSystem3\Service\AsrOdtGenerator;
 use QSystem3\Controller\OrTechController;
 use QSystem3\Service\OrTechDocxGenerator;
 use QSystem3\Repository\OrStaffNameRepository;
+use QSystem3\Repository\OperativeTechniqueTemplateRepository;
 use QSystem3\View\OrTechView;
 use QSystem3\Service\ProcedureCaseRateCatalog;
 
@@ -109,7 +110,7 @@ $pendingAdmin = new PendingAdminController($authorization,$locationContext,new P
 $asc = new AscController($authorization, $locationContext, new AscQueueRepository($database), new AscView());
 $providerScope = new ProviderQueueScope($authorization, $assignments, $database);
 $asr = new AsrController($authorization, $locationContext, $providerScope, new AsrService(new AsrRepository($database)), new AsrOdtGenerator(dirname(__DIR__, 2) . '/docs/asr.odt'));
-$orTech = new OrTechController($authorization, $locationContext, new AsrService(new AsrRepository($database)), new OrTechDocxGenerator(dirname(__DIR__, 2) . '/docs/ortech.odt.docx'), new OrStaffNameRepository($database), new OrTechView(), new ProcedureCaseRateCatalog(dirname(__DIR__) . '/data/annexb-procedure-rates.json'));
+$orTech = new OrTechController($authorization, $locationContext, new AsrService(new AsrRepository($database)), new OrTechDocxGenerator(dirname(__DIR__, 2) . '/docs/ortech.odt.docx'), new OrStaffNameRepository($database), new OrTechView(), new ProcedureCaseRateCatalog(dirname(__DIR__) . '/data/annexb-procedure-rates.json'), new OperativeTechniqueTemplateRepository($database));
 $router = new Router($authorization, $secretary, $staffHome, $admin, new LocationSelectionController($locationContext), $doctor, $pendingAdmin, $asc, $asr, $orTech);
 
 try {

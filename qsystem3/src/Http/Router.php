@@ -86,6 +86,8 @@ final class Router
         if($request->path==='/qsystem3/asc/procedures')return $this->orTech?->procedures($request)??Response::text('qsystem3 procedure search is unavailable.',503);
         if($request->path==='/qsystem3/asc/or-staff/delete')return $this->orTech?->deleteOrStaffName($request)??Response::text('qsystem3 OR staff service is unavailable.',503);
         if($request->path==='/qsystem3/asc/anesthesiologists/delete')return $this->orTech?->deleteAnesthesiologistName($request)??Response::text('qsystem3 anesthesiologist service is unavailable.',503);
+        if($request->path==='/qsystem3/asc/operative-techniques/save')return $this->orTech?->saveOperativeTechnique($request)??Response::text('qsystem3 operative technique service is unavailable.',503);
+        if($request->path==='/qsystem3/asc/operative-techniques/delete')return $this->orTech?->deleteOperativeTechnique($request)??Response::text('qsystem3 operative technique service is unavailable.',503);
 
         return Response::text('qsystem3 route not found.', 404);
     }

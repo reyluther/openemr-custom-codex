@@ -7,6 +7,7 @@ namespace QSystem3\Tests\Unit;
 use PHPUnit\Framework\TestCase;
 use QSystem3\Service\OrTechDocxGenerator;
 use QSystem3\Repository\OrStaffNameRepository;
+use QSystem3\Repository\OperativeTechniqueTemplateRepository;
 use QSystem3\Tests\Support\FakeDatabaseAdapter;
 use QSystem3\View\OrTechView;
 use QSystem3\Controller\OrTechController;
@@ -78,7 +79,7 @@ final class OrTechTest extends TestCase
     {
         $_SESSION = [];
         $record = ['queue_id'=>91,'patient_pid'=>3005,'fname'=>'Ana','mname'=>'Maria','lname'=>'Santos','asc_transferred_at'=>'2026-08-27','date_of_birth'=>'1990-02-03','age'=>'36','sex'=>'Female','marital_status'=>'Married','provider_name'=>'Rey Itchon','procedure_name'=>'Arthroscopy'];
-        $html = (new OrTechView())->form($record, ['Dr Anesthesia'], ['Nurse One'], '/qsystem3/dvmc/asc/or-tech');
+        $html = (new OrTechView())->form($record, ['Dr Anesthesia'], ['Nurse One'], '/qsystem3/dvmc/asc/or-tech', [['id'=>7,'title'=>'Knee technique','technique_text'=>'Incision & closure']]);
         self::assertSame(1, substr_count($html, 'data-name-combobox="anesthesiologist"'));
         self::assertSame(3, substr_count($html, 'data-name-combobox="or-staff"'));
         self::assertStringContainsString('data-name-option="Dr Anesthesia"', $html);
@@ -107,7 +108,13 @@ final class OrTechTest extends TestCase
         self::assertStringContainsString('<input type="hidden" name="rvs_code" value="">', $html);
         self::assertStringNotContainsString('>RVS code<input', $html);
         self::assertStringContainsString('class="procedure-picker-backdrop"', $html);
-        self::assertStringContainsString('or-tech.js?v=6', $html);
+        self::assertStringContainsString('or-tech.js?v=7', $html);
+        self::assertStringContainsString('data-template-save', $html);
+        self::assertStringContainsString('data-template-browse', $html);
+        self::assertStringContainsString('data-save-endpoint="/qsystem3/dvmc/asc/operative-techniques/save"', $html);
+        self::assertStringContainsString('data-delete-endpoint="/qsystem3/dvmc/asc/operative-techniques/delete"', $html);
+        self::assertStringContainsString('data-template-id="7" data-template-text="Incision &amp; closure"', $html);
+        self::assertStringContainsString('>Knee technique</button>', $html);
         self::assertStringContainsString('value = procedure.rvs_code', $javascript);
         self::assertStringNotContainsString('fields.rvs_code.value', $javascript);
     }
@@ -165,5 +172,23 @@ final class OrTechTest extends TestCase
         $sql = file_get_contents(dirname(__DIR__, 2).'/migrations/009_qsystem3_or_staff_names.sql');
         self::assertStringContainsString('qsystem3_or_staff_names', $sql);
         self::assertStringContainsString('uq_qsystem3_or_staff_name', $sql);
+    }
+
+    public function testOperativeTechniqueTemplatesCanBeListedSavedAndDeleted(): void
+    {
+        $db = new FakeDatabaseAdapter();
+        $db->allResults = [[['id'=>7,'title'=>'Knee technique','technique_text'=>'Text']]];
+        $db->oneResults = [['id'=>7,'title'=>'Knee technique','technique_text'=>'Updated text']];
+        $repo = new OperativeTechniqueTemplateRepository($db);
+        self::assertSame('Knee technique', $repo->all()[0]['title']);
+        $saved = $repo->save('  Knee   technique ', ' Updated text ', 'dvmcasc');
+        self::assertSame('Updated text', $saved['technique_text']);
+        self::assertSame(['Knee technique','knee technique','Updated text','dvmcasc'], $db->queries[1]['parameters']);
+        self::assertSame(['knee technique'], $db->queries[2]['parameters']);
+        $repo->delete(7);
+        self::assertSame([7], $db->queries[3]['parameters']);
+        $migration = file_get_contents(dirname(__DIR__, 2).'/migrations/010_qsystem3_operative_technique_templates.sql');
+        self::assertStringContainsString('qsystem3_operative_technique_templates', $migration);
+        self::assertStringContainsString('uq_qsystem3_operative_technique_title', $migration);
     }
 }

@@ -1,4 +1,69 @@
 (() => {
+    const techniqueField = document.querySelector('[name="operative_technique"]');
+    const templateSave = document.querySelector('[data-template-save]');
+    const templateBrowse = document.querySelector('[data-template-browse]');
+    const templateDialog = document.querySelector('[data-template-dialog]');
+    const templateClose = document.querySelector('[data-template-close]');
+    const templateList = document.querySelector('[data-template-list]');
+    if (techniqueField && templateSave && templateBrowse && templateDialog && templateClose && templateList) {
+        const csrf = () => document.querySelector('[name="csrf_token_form"]')?.value || '';
+        const templateRow = template => {
+            let row = templateList.querySelector(`[data-template-id="${Number(template.id)}"]`);
+            if (!row) {
+                row = document.createElement('div');
+                row.className = 'template-row';
+                row.innerHTML = '<button type="button" class="template-open" data-template-open></button><button type="button" class="name-delete" data-template-delete title="Delete template">×</button>';
+                templateList.prepend(row);
+            }
+            row.dataset.templateId = String(template.id);
+            row.dataset.templateText = template.technique_text;
+            row.querySelector('[data-template-open]').textContent = template.title;
+            row.querySelector('[data-template-delete]').setAttribute('aria-label', `Delete ${template.title}`);
+            return row;
+        };
+        const closeTemplates = () => { templateDialog.hidden = true; };
+        templateBrowse.addEventListener('click', () => { templateDialog.hidden = false; });
+        templateClose.addEventListener('click', closeTemplates);
+        templateDialog.addEventListener('click', event => { if (event.target === templateDialog) closeTemplates(); });
+        templateSave.addEventListener('click', async () => {
+            const text = techniqueField.value.trim();
+            if (!text) { window.alert('Enter the operative technique before saving a template.'); return; }
+            const title = window.prompt('Template name:')?.trim() || '';
+            if (!title) return;
+            try {
+                const body = new URLSearchParams({csrf_token_form: csrf(), title, technique_text: text});
+                const response = await fetch(templateDialog.dataset.saveEndpoint, {
+                    method: 'POST', headers: {'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'}, body: body.toString(),
+                });
+                if (!response.ok) throw new Error();
+                const payload = await response.json();
+                templateRow(payload.template);
+                window.alert('Operative technique template saved.');
+            } catch { window.alert('The template could not be saved.'); }
+        });
+        templateList.addEventListener('click', async event => {
+            const row = event.target.closest('[data-template-id]');
+            if (!row) return;
+            if (event.target.closest('[data-template-open]')) {
+                techniqueField.value = row.dataset.templateText || '';
+                closeTemplates();
+                techniqueField.focus();
+                return;
+            }
+            if (!event.target.closest('[data-template-delete]')) return;
+            const title = row.querySelector('[data-template-open]')?.textContent || 'this template';
+            if (!window.confirm(`Delete ${title}?`)) return;
+            try {
+                const body = new URLSearchParams({csrf_token_form: csrf(), template_id: row.dataset.templateId});
+                const response = await fetch(templateDialog.dataset.deleteEndpoint, {
+                    method: 'POST', headers: {'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8'}, body: body.toString(),
+                });
+                if (!response.ok) throw new Error();
+                row.remove();
+            } catch { window.alert('The template could not be deleted.'); }
+        });
+    }
+
     document.querySelectorAll('[data-name-combobox]').forEach(combobox => {
         const input = combobox.querySelector('input');
         const options = combobox.querySelector('[data-name-options]');
