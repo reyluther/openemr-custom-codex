@@ -34,6 +34,27 @@ is used.
 The earlier 83-field prototype and history drawer are preserved in Git tag
 `ortho-encounter-1.5` and are not installed by this revision.
 
+## History extensions
+
+Migration `002_history_sections.sql` adds nested **Past Medical History** and
+**Personal Social History** groups under History. Selected comorbidities,
+custom conditions, Smoking, Vape, and Alcohol are additively synchronized to
+native active `medical_problem` records when the form is saved. Medication rows
+with optional doses are synchronized to native `medication` and
+`lists_medication` records, so they appear in the Patient Dashboard.
+
+Synchronization is duplicate-aware and never resolves or deletes a native
+problem or medication when an LBF checkbox/row is removed. Native dashboard
+records remain authoritative and can be edited through standard OpenEMR tools.
+
+Custom conditions are stored one per line in the LBF. The **Add Custom
+Condition** button starts a new bullet entry; these entries are patient-specific
+and do not alter the system-wide comorbidity choice list.
+
+Use the normal form **Save** action to run dashboard synchronization. LBF data
+is still saved when a user lacks permission to add the corresponding native
+issue type, but dashboard records are created only when allowed by OpenEMR ACLs.
+
 ## Install
 
 Create the target-namespace checkpoint first:
@@ -51,6 +72,10 @@ docker exec -i development-easy_mysql_1 \
   mariadb -uroot -proot openemr \
   < ortho_encounter_2/migrations/001_install.sql
 
+docker exec -i development-easy_mysql_1 \
+  mariadb -uroot -proot openemr \
+  < ortho_encounter_2/migrations/002_history_sections.sql
+
 ortho_encounter_2/scripts/deploy_plugin.sh development-easy_openemr_1
 ```
 
@@ -67,6 +92,20 @@ docker exec -i development-easy_mysql_1 \
 
 The comparison query must return no difference rows. On the current lab data,
 both forms should have 8 group rows and 46 field rows.
+
+Verify the History extension with:
+
+```bash
+docker exec -i development-easy_mysql_1 \
+  mariadb -uroot -proot openemr \
+  < ortho_encounter_2/tests/verify_history_sections.sql
+```
+
+After saving a disposable lab encounter, confirm selected comorbidities and
+social-history items appear under Medical Problems, and medications/doses
+appear under Medications on the Patient Dashboard. Saving the same form twice
+must not create duplicates. Unchecking an item must not resolve an established
+native dashboard record.
 
 ## Rollback
 
