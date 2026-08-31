@@ -21,7 +21,7 @@ The `LBFortho2` companion plugin adds an **Add Note** button below the Plan
 (`TxPlan`) textarea. Clicking it:
 
 1. preserves all existing Plan content;
-2. appends a new `[Plan note — YYYY-MM-DD HH:MM]` heading using the configured
+2. appends a new `[YYYY-MM-DD HH:MM]` heading using the configured
    PHP/OpenEMR timezone;
 3. copies the most recent note into the new entry; and
 4. selects the copied text so it can immediately be edited or replaced.

@@ -24,7 +24,9 @@ function ortho2PlanTimestamp() {
 }
 
 function ortho2LastPlanNote(value) {
-    const marker = /^\[Plan note — [^\]]+\]\s*$/gm;
+    // Accept the current timestamp-only heading and the earlier prototype
+    // heading so previously entered notes remain appendable.
+    const marker = /^\[(?:Plan note — )?\d{4}-\d{2}-\d{2} \d{2}:\d{2}\]\s*$/gm;
     let match;
     let lastEnd = -1;
     while ((match = marker.exec(value)) !== null) {
@@ -41,7 +43,7 @@ function ortho2AppendPlanNote() {
 
     const previousNote = ortho2LastPlanNote(plan.value);
     const prefix = plan.value.trim() === '' ? '' : plan.value.trimEnd() + '\n\n';
-    const heading = `[Plan note — ${ortho2PlanTimestamp()}]\n`;
+    const heading = `[${ortho2PlanTimestamp()}]\n`;
     const start = prefix.length + heading.length;
     plan.value = prefix + heading + previousNote;
     plan.dispatchEvent(new Event('input', { bubbles: true }));
