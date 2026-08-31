@@ -93,6 +93,13 @@ final class OrTechDocxGenerator
         $paragraph = $cell instanceof DOMElement ? $xpath->query('.//w:p[1]', $cell)?->item(0) : $xpath->query('//w:p[normalize-space(string(.))=' . $literal . ']')?->item(0);
         if (!$paragraph instanceof DOMElement) throw new RuntimeException('OR Tech template field is invalid: ' . $label);
         if ($value === '') return;
+        if ($label === 'Operative technique:') {
+            $textParagraph = $xpath->query('following-sibling::w:p[1]', $paragraph)?->item(0);
+            if (!$textParagraph instanceof DOMElement) throw new RuntimeException('OR Tech operative technique area is invalid.');
+            $this->compactParagraphSpacing($document, $xpath, $textParagraph);
+            $this->appendMultilineText($document, $textParagraph, $value);
+            return;
+        }
         if ($cell instanceof DOMElement && in_array($label, ['Hospital No.:', 'Date:', 'Name:', 'Birthdate:', 'Age/Sex:', 'CS:'], true)) {
             $this->keepCellOnOneLine($document, $xpath, $cell);
         }
@@ -143,6 +150,37 @@ final class OrTechDocxGenerator
         foreach (['w:noWrap', 'w:tcFitText'] as $name) {
             $properties->appendChild($document->createElementNS(self::WORD_NS, $name));
         }
+    }
+
+    private function compactParagraphSpacing(DOMDocument $document, DOMXPath $xpath, DOMElement $paragraph): void
+    {
+        $properties = $xpath->query('./w:pPr', $paragraph)?->item(0);
+        if (!$properties instanceof DOMElement) {
+            $properties = $document->createElementNS(self::WORD_NS, 'w:pPr');
+            $paragraph->insertBefore($properties, $paragraph->firstChild);
+        }
+        $spacing = $xpath->query('./w:spacing', $properties)?->item(0);
+        if (!$spacing instanceof DOMElement) {
+            $spacing = $document->createElementNS(self::WORD_NS, 'w:spacing');
+            $properties->appendChild($spacing);
+        }
+        $spacing->setAttributeNS(self::WORD_NS, 'w:before', '0');
+        $spacing->setAttributeNS(self::WORD_NS, 'w:after', '0');
+        $spacing->setAttributeNS(self::WORD_NS, 'w:line', '200');
+        $spacing->setAttributeNS(self::WORD_NS, 'w:lineRule', 'auto');
+    }
+
+    private function appendMultilineText(DOMDocument $document, DOMElement $paragraph, string $value): void
+    {
+        $run = $document->createElementNS(self::WORD_NS, 'w:r');
+        foreach (preg_split('/\R/u', $value) ?: [$value] as $index => $line) {
+            if ($index > 0) $run->appendChild($document->createElementNS(self::WORD_NS, 'w:br'));
+            $text = $document->createElementNS(self::WORD_NS, 'w:t');
+            $text->setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:space', 'preserve');
+            $text->appendChild($document->createTextNode($line));
+            $run->appendChild($text);
+        }
+        $paragraph->appendChild($run);
     }
 
     private function date(string $value): string

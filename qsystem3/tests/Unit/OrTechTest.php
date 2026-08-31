@@ -58,6 +58,12 @@ final class OrTechTest extends TestCase
         self::assertSame('', trim((string)$caseBoxes->item(1)?->textContent));
         self::assertSame('X', trim((string)$caseBoxes->item(2)?->textContent));
         self::assertSame('X', trim((string)$caseBoxes->item(3)?->textContent));
+        $techniqueParagraph = $xpath->query('//w:p[normalize-space(string(.))="Operative technique:"]/following-sibling::w:p[1]')?->item(0);
+        self::assertInstanceOf(\DOMElement::class, $techniqueParagraph);
+        self::assertSame('Technique value', trim((string)$techniqueParagraph->textContent));
+        $techniqueSpacing = $xpath->query('./w:pPr/w:spacing', $techniqueParagraph)?->item(0);
+        self::assertInstanceOf(\DOMElement::class, $techniqueSpacing);
+        self::assertSame('200', $techniqueSpacing->getAttributeNS('http://schemas.openxmlformats.org/wordprocessingml/2006/main', 'line'));
         self::assertSame($master->getFromName('word/styles.xml'), $generated->getFromName('word/styles.xml'));
         self::assertSame($master->getFromName('word/media/image1.png'), $generated->getFromName('word/media/image1.png'));
         self::assertSame($master->getFromName('word/media/image2.png'), $generated->getFromName('word/media/image2.png'));
