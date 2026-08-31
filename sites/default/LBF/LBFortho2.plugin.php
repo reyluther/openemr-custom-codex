@@ -9,8 +9,117 @@ use OpenEMR\Common\Acl\AclMain;
 
 function LBFortho2_javascript(): void
 {
+    global $pid;
+
     $timeZone = date_default_timezone_get();
+    $prescriptions = [];
+    if (!empty($pid) && empty($GLOBALS['disable_prescriptions']) && AclMain::aclCheckCore('patients', 'rx')) {
+        $result = sqlStatement(
+            "SELECT drug, dosage, drug_dosage_instructions, quantity, refills, start_date, end_date " .
+            "FROM prescriptions WHERE patient_id=? AND active=1 ORDER BY date_added DESC, id DESC",
+            [(int) $pid]
+        );
+        while ($row = sqlFetchArray($result)) {
+            $prescriptions[] = [
+                'drug' => (string) ($row['drug'] ?? ''),
+                'dose' => trim((string) (($row['drug_dosage_instructions'] ?? '') ?: ($row['dosage'] ?? ''))),
+                'quantity' => (string) ($row['quantity'] ?? ''),
+                'refills' => (string) ($row['refills'] ?? ''),
+                'start' => (string) ($row['start_date'] ?? ''),
+                'end' => (string) ($row['end_date'] ?? ''),
+            ];
+        }
+    }
+    $canAddPrescription = !empty($pid) && empty($GLOBALS['disable_prescriptions']) &&
+        AclMain::aclCheckCore('patients', 'rx', '', ['write', 'addonly']);
     ?>
+const ortho2CurrentPrescriptions = <?php echo json_encode(
+    $prescriptions,
+    JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+); ?>;
+
+function ortho2InstallPrescriptions() {
+    const notes = document.getElementById('div_lbf5');
+    if (!notes || document.getElementById('ortho2-prescriptions-section')) return;
+
+    const section = document.createElement('div');
+    section.id = 'ortho2-prescriptions-section';
+
+    const spacer = document.createElement('br');
+    const heading = document.createElement('span');
+    const label = document.createElement('label');
+    label.className = 'mb-1 justify-content-start';
+    label.setAttribute('role', 'button');
+    const toggle = document.createElement('input');
+    toggle.type = 'checkbox';
+    toggle.className = 'mr-1';
+    toggle.checked = true;
+    const title = document.createElement('strong');
+    title.textContent = <?php echo xlj('Prescriptions'); ?>;
+    label.append(toggle, title);
+    heading.appendChild(label);
+
+    const body = document.createElement('div');
+    body.id = 'div_ortho2_prescriptions';
+    body.className = 'section clearfix';
+    const content = document.createElement('div');
+    content.className = 'container-fluid lbfdata py-2';
+    body.appendChild(content);
+    toggle.addEventListener('change', () => {
+        body.style.display = toggle.checked ? 'block' : 'none';
+    });
+
+    if (ortho2CurrentPrescriptions.length) {
+        const list = document.createElement('ul');
+        list.className = 'list-group mb-3';
+        ortho2CurrentPrescriptions.forEach((rx) => {
+            const item = document.createElement('li');
+            item.className = 'list-group-item';
+            const drug = document.createElement('strong');
+            drug.textContent = rx.drug || <?php echo xlj('Unnamed prescription'); ?>;
+            item.appendChild(drug);
+            const details = [];
+            if (rx.dose) details.push(rx.dose);
+            if (rx.quantity) details.push(<?php echo xlj('Quantity'); ?> + ': ' + rx.quantity);
+            if (rx.refills) details.push(<?php echo xlj('Refills'); ?> + ': ' + rx.refills);
+            if (rx.start) details.push(<?php echo xlj('Start'); ?> + ': ' + rx.start);
+            if (rx.end) details.push(<?php echo xlj('End'); ?> + ': ' + rx.end);
+            if (details.length) {
+                const detail = document.createElement('div');
+                detail.className = 'text-muted small mt-1';
+                detail.textContent = details.join(' · ');
+                item.appendChild(detail);
+            }
+            list.appendChild(item);
+        });
+        content.appendChild(list);
+    } else {
+        const empty = document.createElement('p');
+        empty.className = 'text-muted mb-3';
+        empty.textContent = <?php echo xlj('No active prescriptions recorded.'); ?>;
+        content.appendChild(empty);
+    }
+
+<?php if ($canAddPrescription) { ?>
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'btn btn-primary mb-2';
+    add.style.minHeight = '2.75rem';
+    add.textContent = <?php echo xlj('Add Prescription'); ?>;
+    add.addEventListener('click', () => {
+        top.restoreSession();
+        dlgopen(
+            <?php echo js_escape($GLOBALS['webroot'] . '/controller.php?prescription&edit&id=0&pid=' . (int) $pid); ?>,
+            'editScripts', 960, 500, '', <?php echo xlj('Add Prescription'); ?>
+        );
+    });
+    content.appendChild(add);
+<?php } ?>
+
+    section.append(spacer, heading, body);
+    notes.insertAdjacentElement('afterend', section);
+}
+
 function ortho2PlanTimestamp() {
     const formatter = new Intl.DateTimeFormat('en-CA', {
         timeZone: <?php echo js_escape($timeZone); ?>,
@@ -167,6 +276,7 @@ function ortho2InstallMedicationEditor() {
 
 function LBFortho2_javascript_onload(): void
 {
+    echo "ortho2InstallPrescriptions();\n";
     echo "ortho2InstallPlanButton();\n";
     echo "ortho2InstallCustomConditionButton();\n";
     echo "ortho2InstallMedicationEditor();\n";

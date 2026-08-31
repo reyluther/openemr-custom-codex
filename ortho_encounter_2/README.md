@@ -55,6 +55,18 @@ Use the normal form **Save** action to run dashboard synchronization. LBF data
 is still saved when a user lacks permission to add the corresponding native
 issue type, but dashboard records are created only when allowed by OpenEMR ACLs.
 
+## Prescriptions companion section
+
+The form-specific plugin displays the patient's active native OpenEMR
+prescriptions immediately after Notes. Users with native prescription add or
+write permission also see an **Add Prescription** button, which opens
+OpenEMR's standard prescription editor for the current patient.
+
+Prescription data remains exclusively in OpenEMR's `prescriptions` table and
+is not copied into `lbf_data`. The summary is populated when the encounter form
+opens, so reopen or refresh the form after adding a prescription to update the
+displayed list.
+
 ## Install
 
 Create the target-namespace checkpoint first:
