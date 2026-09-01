@@ -31,6 +31,19 @@ note. Later clicks copy only the content following the most recent generated
 Plan-note heading. Nothing is saved until the normal OpenEMR form Save button
 is used.
 
+## Legacy encounter preload
+
+When a brand-new `LBFortho2` form is opened, the companion plugin finds the
+patient's newest non-deleted `LBFmine` encounter and preloads matching,
+patient-entered fields that are otherwise empty. This provides a transition
+from the legacy form without copying database rows or changing historical
+encounters.
+
+The preload is a new-form default only. It never runs while reopening an
+existing `LBFortho2` form, and it does not overwrite values already supplied by
+the current encounter, an LBF default, or a newer 2.0 encounter. The values do
+not become part of the new encounter until the user saves the form.
+
 The earlier 83-field prototype and history drawer are preserved in Git tag
 `ortho-encounter-1.5` and are not installed by this revision.
 

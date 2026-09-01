@@ -9,9 +9,33 @@ use OpenEMR\Common\Acl\AclMain;
 
 function LBFortho2_javascript(): void
 {
-    global $pid;
+    global $pid, $formid;
 
     $timeZone = date_default_timezone_get();
+    $legacyDefaults = [];
+    if (!empty($pid) && empty($formid)) {
+        $legacy = sqlQuery(
+            "SELECT form_id FROM forms WHERE pid=? AND formdir='LBFmine' AND deleted=0 " .
+            "ORDER BY date DESC, form_id DESC LIMIT 1",
+            [(int) $pid]
+        );
+        if (!empty($legacy['form_id'])) {
+            $result = sqlStatement(
+                "SELECT d.field_id,d.field_value,t.data_type " .
+                "FROM lbf_data d " .
+                "JOIN layout_options t ON t.form_id='LBFortho2' AND t.field_id=d.field_id " .
+                "WHERE d.form_id=? AND t.source='F' AND t.uor>0 AND d.field_value<>''",
+                [(int) $legacy['form_id']]
+            );
+            while ($row = sqlFetchArray($result)) {
+                $legacyDefaults[] = [
+                    'fieldId' => (string) $row['field_id'],
+                    'value' => (string) $row['field_value'],
+                    'dataType' => (int) $row['data_type'],
+                ];
+            }
+        }
+    }
     $prescriptions = [];
     if (!empty($pid) && empty($GLOBALS['disable_prescriptions']) && AclMain::aclCheckCore('patients', 'rx')) {
         $result = sqlStatement(
@@ -33,10 +57,56 @@ function LBFortho2_javascript(): void
     $canAddPrescription = !empty($pid) && empty($GLOBALS['disable_prescriptions']) &&
         AclMain::aclCheckCore('patients', 'rx', '', ['write', 'addonly']);
     ?>
+const ortho2LegacyDefaults = <?php echo json_encode(
+    $legacyDefaults,
+    JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+); ?>;
 const ortho2CurrentPrescriptions = <?php echo json_encode(
     $prescriptions,
     JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
 ); ?>;
+
+function ortho2PreloadLegacyEncounter() {
+    ortho2LegacyDefaults.forEach((item) => {
+        const fieldName = `form_${item.fieldId}`;
+        const direct = document.getElementById(fieldName);
+
+        if (item.dataType === 21) {
+            if (direct && direct.type === 'checkbox') {
+                if (!direct.checked) direct.checked = item.value !== '';
+                direct.dispatchEvent(new Event('change', { bubbles: true }));
+                return;
+            }
+            const selected = new Set(item.value.split('|'));
+            document.querySelectorAll('input[type="checkbox"]').forEach((input) => {
+                const prefix = fieldName + '[';
+                if (!input.name.startsWith(prefix) || input.checked) return;
+                const optionId = input.name.slice(prefix.length, -1);
+                input.checked = selected.has(optionId);
+                if (input.checked) input.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+            return;
+        }
+
+        const radios = Array.from(document.querySelectorAll('input[type="radio"]'))
+            .filter((input) => input.name === fieldName);
+        if (radios.length) {
+            if (!radios.some((input) => input.checked)) {
+                const match = radios.find((input) => input.value === item.value);
+                if (match) {
+                    match.checked = true;
+                    match.dispatchEvent(new Event('change', { bubbles: true }));
+                }
+            }
+            return;
+        }
+
+        if (!direct || direct.disabled || direct.readOnly || direct.value !== '') return;
+        direct.value = item.value;
+        direct.dispatchEvent(new Event('input', { bubbles: true }));
+        direct.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+}
 
 function ortho2InstallPrescriptions() {
     const notes = document.getElementById('div_lbf5');
@@ -276,6 +346,7 @@ function ortho2InstallMedicationEditor() {
 
 function LBFortho2_javascript_onload(): void
 {
+    echo "ortho2PreloadLegacyEncounter();\n";
     echo "ortho2InstallPrescriptions();\n";
     echo "ortho2InstallPlanButton();\n";
     echo "ortho2InstallCustomConditionButton();\n";
